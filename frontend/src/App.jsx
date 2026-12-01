@@ -3,6 +3,7 @@ import { Layout, ProtectedRoute } from './components/Layout.jsx';
 import Home from './pages/Home.jsx';
 import Search from './pages/Search.jsx';
 import DocumentDetail from './pages/DocumentDetail.jsx';
+import EditDocument from './pages/EditDocument.jsx';
 import Upload from './pages/Upload.jsx';
 import Profile from './pages/Profile.jsx';
 import Favorites from './pages/Favorites.jsx';
@@ -14,6 +15,7 @@ export default function App() {
   return <Routes><Route element={<Layout />}>
     <Route index element={<Home />} />
     <Route path="search" element={<Search />} />
+    <Route path="documents/:id/edit" element={<ProtectedRoute><EditDocument /></ProtectedRoute>} />
     <Route path="documents/:id" element={<DocumentDetail />} />
     <Route path="login" element={<Login />} />
     <Route path="register" element={<Register />} />

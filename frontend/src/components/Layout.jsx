@@ -27,7 +27,9 @@ export function Layout() {
       <header className="sticky top-0 z-30 border-b border-blue-100/70 bg-white/90 backdrop-blur-xl">
         <div className="page-wrap flex h-[76px] items-center justify-between gap-5">
           <Link to="/" className="flex shrink-0 items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-600 text-lg font-black text-white shadow-lg shadow-blue-200">S</span>
+            <span className="relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-white">
+              <img src="/logo.png" alt="" className="absolute h-[76px] w-[76px] max-w-none object-cover" />
+            </span>
             <span className="text-[19px] font-extrabold tracking-tight text-ink">Study<span className="text-brand-600">Share</span></span>
           </Link>
           <nav className="hidden items-center gap-7 md:flex">

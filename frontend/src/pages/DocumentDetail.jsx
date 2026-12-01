@@ -102,7 +102,10 @@ export default function DocumentDetail() {
               <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-ink">{document.title}</h1>
               <p className="mt-3 text-sm text-muted">Đăng bởi <strong className="text-ink">{document.owner?.name}</strong> · {new Date(document.createdAt).toLocaleDateString('vi-VN')}</p>
             </div>
-            <button onClick={favorite} disabled={!user} title={!user ? 'Đăng nhập để lưu yêu thích' : ''} className="button-secondary !px-3 !py-2 text-lg">{data.isFavorite ? '♥' : '♡'}</button>
+            <div className="flex items-center gap-2">
+              {user && String(user.id) === String(document.owner?._id) && <Link to={`/documents/${document._id}/edit`} className="button-secondary !px-3 !py-2">Chỉnh sửa thông tin</Link>}
+              <button onClick={favorite} disabled={!user} title={!user ? 'Đăng nhập để lưu yêu thích' : ''} className="button-secondary !px-3 !py-2 text-lg">{data.isFavorite ? '♥' : '♡'}</button>
+            </div>
           </div>
           <div className="mt-6 grid grid-cols-2 gap-3 rounded-2xl bg-slate-50 p-4 text-sm sm:grid-cols-4">
             <Meta label="Môn học" value={document.subject || '—'} /><Meta label="Ngành" value={document.major || '—'} /><Meta label="Lượt tải" value={document.downloads} /><Meta label="Đánh giá" value={`${Number(document.averageRating || 0).toFixed(1)} / 5`} />

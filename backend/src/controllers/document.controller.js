@@ -130,6 +130,11 @@ export async function previewDocument(req, res, next) {
   res.setHeader('Content-Type', document.mimeType);
   res.setHeader('Content-Length', file.length);
   res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(document.originalName)}`);
+  if (document.mimeType === 'application/pdf') {
+    const clientOrigin = new URL(process.env.CLIENT_URL || 'http://localhost:5173').origin;
+    res.removeHeader('X-Frame-Options');
+    res.setHeader('Content-Security-Policy', `frame-ancestors 'self' ${clientOrigin}`);
+  }
   pipeDocumentFile(file, res, next);
 }
 
