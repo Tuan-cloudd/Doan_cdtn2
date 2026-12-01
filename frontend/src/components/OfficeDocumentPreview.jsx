@@ -4,6 +4,8 @@ import { api } from '../services/api.js';
 export default function OfficeDocumentPreview({ documentId, format }) {
   const containerRef = useRef(null);
   const [status, setStatus] = useState('loading');
+  const [sheets, setSheets] = useState([]);
+  const [activeSheet, setActiveSheet] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -12,6 +14,8 @@ export default function OfficeDocumentPreview({ documentId, format }) {
     const container = containerRef.current;
 
     setStatus('loading');
+    setSheets([]);
+    setActiveSheet(0);
     container?.replaceChildren();
 
     async function renderPreview() {
@@ -22,7 +26,27 @@ export default function OfficeDocumentPreview({ documentId, format }) {
         });
         if (cancelled) return;
 
-        if (format === 'docx') {
+        if (format === 'xls' || format === 'xlsx') {
+          const XLSX = await import('@e965/xlsx');
+          if (cancelled) return;
+
+          const workbook = XLSX.read(new Uint8Array(data), {
+            type: 'array',
+            cellFormula: false,
+            cellHTML: false,
+            cellStyles: false,
+            sheetRows: 101
+          });
+          setSheets(workbook.SheetNames.map((name) => {
+            const rows = XLSX.utils.sheet_to_json(workbook.Sheets[name], {
+              header: 1,
+              raw: false,
+              defval: '',
+              blankrows: false
+            });
+            return { name, rows: rows.slice(0, 100).map((row) => row.slice(0, 20).map(String)) };
+          }));
+        } else if (format === 'docx') {
           const { renderAsync } = await import('docx-preview');
           await renderAsync(data, container, container, { renderAltChunks: false });
           restrictDocumentLinks(container);
@@ -68,12 +92,48 @@ export default function OfficeDocumentPreview({ documentId, format }) {
     {status === 'loading' && <p className="px-5 py-4 text-sm text-muted" role="status">Đang tạo bản xem trước…</p>}
     {status === 'missing' && <p className="px-5 py-4 text-sm text-rose-600" role="alert">Không tìm thấy tệp gốc trên máy chủ. Hãy tải tài liệu lên lại hoặc liên hệ quản trị viên.</p>}
     {status === 'error' && <p className="px-5 py-4 text-sm text-rose-600" role="alert">Không thể xem trước tệp này. Bạn vẫn có thể tải xuống bằng nút bên cạnh.</p>}
-    <div
-      ref={containerRef}
-      className="max-h-[720px] min-h-[320px] overflow-auto bg-slate-100 p-3 sm:p-6"
-      aria-busy={status === 'loading'}
-    />
+    {(format === 'xls' || format === 'xlsx') && status === 'ready'
+      ? <div className="max-h-[720px] min-h-[320px] overflow-auto bg-slate-100 p-3 sm:p-6">
+        {sheets.length > 0
+          ? <>
+            <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="Trang tính">
+              {sheets.map((sheet, index) => <button
+                key={sheet.name}
+                type="button"
+                role="tab"
+                aria-selected={activeSheet === index}
+                onClick={() => setActiveSheet(index)}
+                className={`rounded-lg px-3 py-2 text-sm font-semibold ${activeSheet === index ? 'bg-brand-600 text-white' : 'bg-white text-ink'}`}
+              >{sheet.name}</button>)}
+            </div>
+            <p className="mb-2 text-xs text-muted">Bản xem trước hiển thị tối đa 100 dòng và 20 cột cho mỗi trang tính.</p>
+            <table className="min-w-full border-collapse bg-white text-left text-sm">
+              <thead><tr>
+                <th className="border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-muted">#</th>
+                {Array.from({ length: Math.max(0, ...sheets[activeSheet].rows.map((row) => row.length)) }, (_, index) => <th key={index} className="border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-muted">{columnLabel(index)}</th>)}
+              </tr></thead>
+              <tbody>{sheets[activeSheet].rows.map((row, rowIndex) => <tr key={rowIndex}>
+                <th className="border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-muted">{rowIndex + 1}</th>
+                {row.map((cell, cellIndex) => <td key={cellIndex} className="max-w-xs whitespace-pre-wrap border border-slate-200 px-3 py-2">{cell}</td>)}
+              </tr>)}</tbody>
+            </table>
+          </>
+          : <p className="text-sm text-muted">Sổ làm việc này không có trang tính để hiển thị.</p>}
+      </div>
+      : <div
+        ref={containerRef}
+        className="max-h-[720px] min-h-[320px] overflow-auto bg-slate-100 p-3 sm:p-6"
+        aria-busy={status === 'loading'}
+      />}
   </section>;
+}
+
+function columnLabel(index) {
+  let label = '';
+  for (let value = index + 1; value > 0; value = Math.floor((value - 1) / 26)) {
+    label = String.fromCharCode(65 + (value - 1) % 26) + label;
+  }
+  return label;
 }
 
 function restrictDocumentLinks(container) {

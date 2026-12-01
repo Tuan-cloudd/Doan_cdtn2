@@ -10,6 +10,8 @@ export default function DocumentDetail() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
   const [notice, setNotice] = useState('');
   const [collections, setCollections] = useState([]);
   const load = () => api.get(`/documents/${id}`).then(({ data: result }) => setData(result)).catch((err) => setError(getErrorMessage(err)));
@@ -55,6 +57,27 @@ export default function DocumentDetail() {
         : item));
     } catch (err) { setNotice(getErrorMessage(err)); }
   }
+  async function downloadDocument() {
+    setDownloading(true);
+    setDownloadError('');
+    try {
+      const { data: file } = await api.get(`/documents/${id}/download`, { responseType: 'blob' });
+      const url = URL.createObjectURL(file);
+      const link = window.document.createElement('a');
+      link.href = url;
+      link.download = document.originalName;
+      window.document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      setDownloadError(err.response?.status === 401
+        ? 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.'
+        : getErrorMessage(err));
+    } finally {
+      setDownloading(false);
+    }
+  }
   if (error) return <div className="page-wrap py-20"><p className="notice-error">{error}</p><Link className="mt-4 inline-block text-brand-600" to="/search">← Quay lại tìm kiếm</Link></div>;
   if (!data) return <div className="page-wrap py-24 text-center text-muted">Đang tải tài liệu…</div>;
   const { document, comments } = data;
@@ -64,7 +87,11 @@ export default function DocumentDetail() {
     ? 'docx'
     : document.mimeType === 'application/vnd.openxmlformats-officedocument.presentationml.presentation' || fileName.endsWith('.pptx')
       ? 'pptx'
-      : null;
+      : document.mimeType === 'application/vnd.ms-excel' || fileName.endsWith('.xls')
+        ? 'xls'
+        : document.mimeType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || fileName.endsWith('.xlsx')
+          ? 'xlsx'
+          : null;
   return <div className="page-wrap py-10">
     <Link to="/search" className="mb-6 inline-block text-sm font-semibold text-muted hover:text-brand-600">← Quay lại thư viện</Link>
     <div className="grid items-start gap-7 lg:grid-cols-[1fr_340px]">
@@ -101,7 +128,10 @@ export default function DocumentDetail() {
         <h2 className="font-extrabold text-ink">Tải tài liệu</h2>
         <p className="mt-2 break-all text-sm text-muted">{document.originalName}</p>
         <p className="mt-1 text-xs text-muted">{(document.size / (1024 * 1024)).toFixed(2)} MB · {document.downloads} lượt tải</p>
-        <a href={`${api.defaults.baseURL}/documents/${document._id}/download`} className="button-primary mt-5 w-full" download={document.originalName}>↓ Tải xuống</a>
+        {user
+          ? <button type="button" onClick={downloadDocument} disabled={downloading} className="button-primary mt-5 w-full">{downloading ? 'Đang tải xuống…' : '↓ Tải xuống'}</button>
+          : <Link to="/login" className="button-primary mt-5 w-full">Đăng nhập để tải xuống</Link>}
+        {downloadError && <p className="mt-2 text-sm text-rose-600" role="alert">{downloadError}</p>}
         {user && <div className="mt-5 border-t border-slate-100 pt-4">
           <h3 className="mb-2 text-sm font-bold">Thêm vào bộ sưu tập</h3>
           {collections.length ? <div className="space-y-2">{collections.map((collection) => <button key={collection._id} onClick={() => toggleInCollection(collection._id)} className="flex w-full items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm">

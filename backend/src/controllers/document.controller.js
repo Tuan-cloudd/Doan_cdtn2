@@ -115,7 +115,7 @@ export async function downloadDocument(req, res, next) {
   document.downloads += 1;
   await Promise.all([
     document.save(),
-    Download.create({ document: document._id, user: req.user?._id || null })
+    Download.create({ document: document._id, user: req.user._id })
   ]);
   res.setHeader('Content-Type', document.mimeType);
   res.attachment(document.originalName);
