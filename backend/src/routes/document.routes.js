@@ -27,7 +27,7 @@ router.post('/:id/version', authenticate, (req, res, next) => {
     next();
   });
 }, asyncHandler(createDocumentVersion));
-router.get('/:id/download', optionalAuthenticate, asyncHandler(downloadDocument));
+router.get('/:id/download', authenticate, asyncHandler(downloadDocument));
 router.get('/:id', optionalAuthenticate, asyncHandler(getDocument));
 router.post('/:id/comments', authenticate, asyncHandler(addComment));
 router.put('/:id/rating', authenticate, asyncHandler(rateDocument));

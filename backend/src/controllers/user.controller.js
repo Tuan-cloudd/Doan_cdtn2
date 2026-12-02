@@ -28,6 +28,49 @@ export async function myDocuments(req, res) {
   res.json({ documents });
 }
 
+export async function getMyDocument(req, res) {
+  const document = await Document.findOne({ _id: req.params.id, owner: req.user._id })
+    .select('title description originalName faculty major subject documentType keywords status');
+  if (!document) return res.status(404).json({ message: 'Không tìm thấy tài liệu của bạn' });
+  res.json({ document });
+}
+
+export async function updateMyDocument(req, res) {
+  const document = await Document.findOne({ _id: req.params.id, owner: req.user._id });
+  if (!document) return res.status(404).json({ message: 'Không tìm thấy tài liệu của bạn' });
+
+  if (typeof req.body.title !== 'string' || !req.body.title.trim()) {
+    return res.status(400).json({ message: 'Tiêu đề là bắt buộc' });
+  }
+  if (req.body.title.trim().length > 180) {
+    return res.status(400).json({ message: 'Tiêu đề không được vượt quá 180 ký tự' });
+  }
+  if (req.body.description !== undefined && typeof req.body.description !== 'string') {
+    return res.status(400).json({ message: 'Mô tả không hợp lệ' });
+  }
+  if (typeof req.body.description === 'string' && req.body.description.length > 3000) {
+    return res.status(400).json({ message: 'Mô tả không được vượt quá 3000 ký tự' });
+  }
+
+  document.title = req.body.title.trim();
+  if (typeof req.body.description === 'string') document.description = req.body.description.trim();
+  for (const field of ['faculty', 'major', 'subject', 'documentType']) {
+    if (req.body[field] !== undefined && typeof req.body[field] !== 'string') {
+      return res.status(400).json({ message: 'Thông tin phân loại tài liệu không hợp lệ' });
+    }
+    if (typeof req.body[field] === 'string') document[field] = req.body[field].trim();
+  }
+  if (req.body.keywords !== undefined && typeof req.body.keywords !== 'string') {
+    return res.status(400).json({ message: 'Từ khóa không hợp lệ' });
+  }
+  if (typeof req.body.keywords === 'string') {
+    document.keywords = req.body.keywords.split(',').map((word) => word.trim().toLowerCase()).filter(Boolean).slice(0, 20);
+  }
+
+  await document.save();
+  res.json({ document, message: 'Thông tin tài liệu đã được cập nhật' });
+}
+
 export async function deleteMyDocument(req, res) {
   const document = await Document.findOneAndDelete({ _id: req.params.id, owner: req.user._id });
   if (!document) return res.status(404).json({ message: 'Không tìm thấy tài liệu của bạn' });

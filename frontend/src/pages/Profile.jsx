@@ -63,6 +63,7 @@ export default function Profile() {
           <StatusBadge status={document.status} />
           {document.status === 'approved' && <Link to={`/documents/${document._id}`} className="text-sm font-bold text-brand-600">Xem</Link>}
           {document.status === 'approved' && <Link to={`/upload?replace=${document._id}`} className="text-sm font-bold text-brand-600">Phiên bản mới</Link>}
+          <Link to={`/documents/${document._id}/edit`} className="text-sm font-bold text-brand-600">Chỉnh sửa thông tin</Link>
           <button onClick={() => deleteDocument(document)} className="text-sm font-bold text-rose-600 hover:text-rose-700">Xóa</button>
         </article>)}
         {!documents.length && !error && <div className="rounded-xl bg-slate-50 py-12 text-center text-sm text-muted">Bạn chưa đăng tải tài liệu nào.</div>}
