@@ -79,7 +79,7 @@ export async function deleteMyDocument(req, res) {
 }
 
 export async function myFavorites(req, res) {
-  const favorites = await Favorite.find({ user: req.user._id }).populate({
+  const favorites = await Favorite.find({ user: req.user._id, isActive: { $ne: false } }).populate({
     path: 'document',
     match: { status: 'approved' },
     populate: { path: 'owner', select: 'name' }

@@ -83,7 +83,7 @@ export async function getDocument(req, res) {
   const [comments, ratings, isFavorite] = await Promise.all([
     Comment.find({ document: document._id }).populate('user', 'name').sort({ createdAt: -1 }).limit(100),
     Rating.find({ document: document._id }).select('user value'),
-    req.user ? Favorite.exists({ document: document._id, user: req.user._id }) : false
+    req.user ? Favorite.exists({ document: document._id, user: req.user._id, isActive: { $ne: false } }) : false
   ]);
   res.json({ document, comments, ratings, isFavorite: Boolean(isFavorite) });
 }
@@ -121,6 +121,7 @@ export async function createDocumentVersion(req, res) {
     documentType: req.body.documentType || previous.documentType,
     keywords: keywordList,
     owner: req.user._id,
+    status: 'pending',
     version: (previous.version || 1) + 1,
     previousDocument: previous._id,
     versionNote: String(req.body.versionNote || '').trim().slice(0, 1000)
@@ -202,10 +203,16 @@ export async function toggleFavorite(req, res) {
   const document = await Document.findOne({ _id: req.params.id, status: 'approved' });
   if (!document) return res.status(404).json({ message: 'Không tìm thấy tài liệu' });
   const favorite = await Favorite.findOne({ document: document._id, user: req.user._id });
-  if (favorite) {
-    await favorite.deleteOne();
+  if (favorite && favorite.isActive !== false) {
+    favorite.isActive = false;
+    await favorite.save();
     return res.json({ isFavorite: false });
   }
-  await Favorite.create({ document: document._id, user: req.user._id });
+  if (favorite) {
+    favorite.isActive = true;
+    await favorite.save();
+  } else {
+    await Favorite.create({ document: document._id, user: req.user._id });
+  }
   res.json({ isFavorite: true });
 }

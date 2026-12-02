@@ -3,6 +3,7 @@ import Document from '../models/Document.js';
 import Comment from '../models/Comment.js';
 import Download from '../models/Download.js';
 import { removeDocumentData } from '../services/document.service.js';
+import { moderateDocumentVersion } from '../services/document-version.service.js';
 import Notification from '../models/Notification.js';
 import Report from '../models/Report.js';
 
@@ -41,11 +42,20 @@ export async function listPendingDocuments(_req, res) {
 export async function moderateDocument(req, res) {
   const status = req.body.status;
   if (!['approved', 'rejected'].includes(status)) return res.status(400).json({ message: 'Trạng thái duyệt không hợp lệ' });
-  const document = await Document.findById(req.params.id);
-  if (!document) return res.status(404).json({ message: 'Không tìm thấy tài liệu' });
-  document.status = status;
-  document.rejectionReason = status === 'rejected' ? String(req.body.reason || '').trim().slice(0, 500) : '';
-  await document.save();
+  const result = await moderateDocumentVersion(
+    req.params.id,
+    status,
+    status === 'rejected' ? String(req.body.reason || '').trim().slice(0, 500) : ''
+  );
+  if (result.outcome === 'not-pending') {
+    const exists = await Document.exists({ _id: req.params.id });
+    if (!exists) return res.status(404).json({ message: 'Không tìm thấy tài liệu' });
+    return res.status(409).json({ message: 'Tài liệu đã được xử lý trước đó' });
+  }
+  if (result.outcome === 'stale') {
+    return res.status(409).json({ message: 'Không thể duyệt phiên bản cũ hơn phiên bản đã được công khai' });
+  }
+  const { document } = result;
   await Notification.create({
     recipient: document.owner,
     type: status === 'approved' ? 'document_approved' : 'document_rejected',
