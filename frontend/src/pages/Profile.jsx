@@ -74,7 +74,23 @@ export default function Profile() {
 }
 
 export function StatusBadge({ status }) {
-  const styles = { pending: 'bg-amber-50 text-amber-700', approved: 'bg-emerald-50 text-emerald-700', rejected: 'bg-rose-50 text-rose-700', archived: 'bg-slate-100 text-slate-600' };
-  const labels = { pending: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Từ chối', archived: 'Đã lưu trữ' };
-  return <span className={`rounded-full px-3 py-1 text-xs font-bold ${styles[status] || 'bg-slate-100 text-slate-600'}`}>{labels[status] || status}</span>;
+  const styles = {
+    pending: 'bg-amber-50 text-amber-700',
+    approved: 'bg-emerald-50 text-emerald-700',
+    rejected: 'bg-rose-50 text-rose-700',
+    archived: 'bg-slate-100 text-slate-600'
+  };
+
+  const labels = {
+    pending: 'Chờ duyệt',
+    approved: 'Đã duyệt',
+    rejected: 'Từ chối',
+    archived: 'Đã lưu trữ'
+  };
+
+  return (
+    <span className={`rounded-full px-3 py-1 text-xs font-bold ${styles[status] || 'bg-slate-100 text-slate-600'}`}>
+      {labels[status] || status}
+    </span>
+  );
 }
