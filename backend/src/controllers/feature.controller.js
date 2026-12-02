@@ -100,7 +100,7 @@ export async function toggleCollectionDocument(req, res) {
 
 export async function downloadHistory(req, res) {
   const history = await Download.find({ user: req.user._id })
-    .populate({ path: 'document', match: { status: 'approved' }, populate: { path: 'owner', select: 'name' } })
+    .populate({ path: 'document', populate: { path: 'owner', select: 'name' } })
     .sort({ downloadedAt: -1 })
     .limit(100);
   res.json({ documents: history.map((item) => item.document).filter(Boolean) });

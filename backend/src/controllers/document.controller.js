@@ -40,10 +40,31 @@ function pipeDocumentFile(file, res, next) {
 }
 
 export async function listDocuments(req, res) {
-  const { q, subject, major, faculty, type, sort = 'newest', page = '1', limit = '12' } = req.query;
+ const {
+  q, subject, major, faculty, type,
+  fileFormat,
+  sort = 'newest',
+  page = '1',
+  limit = '12'
+} = req.query;
   const pageNumber = Math.max(1, Number.parseInt(page, 10) || 1);
   const pageSize = Math.min(40, Math.max(1, Number.parseInt(limit, 10) || 12));
   const filter = { status: 'approved' };
+  const formatMimeTypes = {
+  pdf: ['application/pdf'],
+  word: [
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  ],
+  powerpoint: [
+    'application/vnd.ms-powerpoint',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+  ]
+};
+
+if (fileFormat && formatMimeTypes[fileFormat]) {
+  filter.mimeType = { $in: formatMimeTypes[fileFormat] };
+}
   if (q?.trim()) filter.$text = { $search: q.trim() };
   for (const [key, value] of Object.entries({ subject, major, faculty, documentType: type })) {
     if (value) filter[key] = value;
@@ -62,7 +83,7 @@ export async function getDocument(req, res) {
   const [comments, ratings, isFavorite] = await Promise.all([
     Comment.find({ document: document._id }).populate('user', 'name').sort({ createdAt: -1 }).limit(100),
     Rating.find({ document: document._id }).select('user value'),
-    req.user ? Favorite.exists({ document: document._id, user: req.user._id }) : false
+    req.user ? Favorite.exists({ document: document._id, user: req.user._id, isActive: { $ne: false } }) : false
   ]);
   res.json({ document, comments, ratings, isFavorite: Boolean(isFavorite) });
 }
@@ -100,6 +121,7 @@ export async function createDocumentVersion(req, res) {
     documentType: req.body.documentType || previous.documentType,
     keywords: keywordList,
     owner: req.user._id,
+    status: 'pending',
     version: (previous.version || 1) + 1,
     previousDocument: previous._id,
     versionNote: String(req.body.versionNote || '').trim().slice(0, 1000)
@@ -181,10 +203,16 @@ export async function toggleFavorite(req, res) {
   const document = await Document.findOne({ _id: req.params.id, status: 'approved' });
   if (!document) return res.status(404).json({ message: 'Không tìm thấy tài liệu' });
   const favorite = await Favorite.findOne({ document: document._id, user: req.user._id });
-  if (favorite) {
-    await favorite.deleteOne();
+  if (favorite && favorite.isActive !== false) {
+    favorite.isActive = false;
+    await favorite.save();
     return res.json({ isFavorite: false });
   }
-  await Favorite.create({ document: document._id, user: req.user._id });
+  if (favorite) {
+    favorite.isActive = true;
+    await favorite.save();
+  } else {
+    await Favorite.create({ document: document._id, user: req.user._id });
+  }
   res.json({ isFavorite: true });
 }
