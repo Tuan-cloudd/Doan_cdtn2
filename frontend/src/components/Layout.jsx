@@ -1,14 +1,14 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api } from '../services/api.js';
 
 export function Layout() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
+  const notificationRef = useRef(null);
   useEffect(() => {
     if (!user) return;
     api.get('/features/notifications').then(({ data }) => {
@@ -16,6 +16,28 @@ export function Layout() {
       setUnreadCount(data.unreadCount);
     }).catch(() => {});
   }, [user]);
+  useEffect(() => {
+    if (!showNotifications) return;
+
+    function closeNotifications(event) {
+      if (!notificationRef.current?.contains(event.target)) {
+        setShowNotifications(false);
+      }
+    }
+
+    function closeNotificationsWithEscape(event) {
+      if (event.key === 'Escape') {
+        setShowNotifications(false);
+      }
+    }
+
+    document.addEventListener('pointerdown', closeNotifications);
+    document.addEventListener('keydown', closeNotificationsWithEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeNotifications);
+      document.removeEventListener('keydown', closeNotificationsWithEscape);
+    };
+  }, [showNotifications]);
   async function readAll() {
     await api.patch('/features/notifications/read-all');
     setNotifications((items) => items.map((item) => ({ ...item, isRead: true })));
@@ -40,9 +62,9 @@ export function Layout() {
           <div className="flex items-center gap-3">
             {user ? (
               <>
-                <div className="relative">
+                <div ref={notificationRef} className="relative">
                   <button aria-label="Thông báo" onClick={() => setShowNotifications((current) => !current)} className="relative grid h-10 w-10 place-items-center rounded-full bg-slate-50 text-lg text-ink">
-                    🔔
+                    <img src="/chuong.png" alt="" className="h-6 w-6 object-contain" />
                     {unreadCount > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">{unreadCount}</span>}
                   </button>
                   {showNotifications && <div className="absolute right-0 mt-2 w-[320px] max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-100 bg-white p-3 shadow-xl">
@@ -57,7 +79,6 @@ export function Layout() {
                   {user.name}
                 </Link>
                 {user.role === 'admin' && <Link className="button-secondary hidden sm:inline-flex" to="/admin">Quản trị</Link>}
-                <button className="text-sm font-semibold text-muted hover:text-ink" onClick={() => { logout(); navigate('/'); }}>Thoát</button>
               </>
             ) : (
               <>

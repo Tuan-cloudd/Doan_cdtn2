@@ -119,7 +119,7 @@ function PasswordField({ label, name, ...inputProps }) {
 
 function AuthFrame({ title, subtitle, children }) {
   return <div className="page-wrap grid min-h-[70vh] place-items-center py-12"><div className="w-full max-w-[460px] rounded-3xl border border-blue-100 bg-white p-7 shadow-card sm:p-9">
-    <div className="mb-7 text-center"><span className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-xl font-black text-brand-600">S</span><h1 className="text-2xl font-extrabold text-ink">{title}</h1><p className="mt-2 text-sm text-muted">{subtitle}</p></div>
+    <div className="mb-7 text-center"><span className="relative mx-auto mb-4 grid h-14 w-14 place-items-center overflow-hidden rounded-2xl bg-white"><img src="/logo.png" alt="StudyShare" className="absolute h-24 w-24 max-w-none object-cover" /></span><h1 className="text-2xl font-extrabold text-ink">{title}</h1><p className="mt-2 text-sm text-muted">{subtitle}</p></div>
     {children}
   </div></div>;
 }

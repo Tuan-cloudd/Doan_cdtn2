@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api, getErrorMessage } from '../services/api.js';
+import { formatDate } from '../utils/date.js';
 
 export default function Profile() {
-  const { user, setUser } = useAuth();
+  const { user, setUser, logout } = useAuth();
+  const navigate = useNavigate();
   const [documents, setDocuments] = useState([]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -27,6 +29,10 @@ export default function Profile() {
       form.reset(); setPasswordNotice('Đã đổi mật khẩu.');
     } catch (err) { setPasswordNotice(getErrorMessage(err)); }
   }
+  function logoutAccount() {
+    logout();
+    navigate('/');
+  }
   async function deleteDocument(document) {
     if (!window.confirm(`Xóa tài liệu "${document.title}"?`)) return;
     try {
@@ -36,7 +42,13 @@ export default function Profile() {
     } catch (err) { setError(getErrorMessage(err)); }
   }
   return <div className="page-wrap py-12">
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4"><div><p className="mb-2 text-xs font-bold uppercase tracking-[.15em] text-brand-600">Tài khoản của bạn</p><h1 className="section-title">Xin chào, {user.name}</h1></div><Link to="/favorites" className="button-secondary">♡ Tài liệu yêu thích</Link></div>
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div><p className="mb-2 text-xs font-bold uppercase tracking-[.15em] text-brand-600">Tài khoản của bạn</p><h1 className="section-title">Xin chào, {user.name}</h1></div>
+      <div className="flex flex-wrap gap-3">
+        <Link to="/favorites" className="button-secondary">♡ Tài liệu yêu thích</Link>
+        <button type="button" onClick={logoutAccount} className="button-secondary !border-rose-200 !text-rose-600 hover:!border-rose-300">Thoát tài khoản</button>
+      </div>
+    </div>
     <div className="mb-6 flex flex-wrap gap-3"><Link to="/collections" className="button-secondary !px-4 !py-2.5">▤ Bộ sưu tập & lịch sử</Link></div>
     <div className="grid items-start gap-6 lg:grid-cols-[.8fr_1.2fr]">
       <div className="space-y-6">
@@ -59,7 +71,7 @@ export default function Profile() {
         <div className="mb-5 flex items-center justify-between"><div><h2 className="text-lg font-extrabold">Tài liệu đã đăng tải</h2><p className="mt-1 text-sm text-muted">{documents.length} tài liệu</p></div><Link to="/upload" className="button-primary !px-4 !py-2.5">+ Tải lên</Link></div>
         {error && <p className="notice-error">{error}</p>}
         <div className="divide-y divide-slate-100">{documents.map((document) => <article key={document._id} className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0">
-          <div className="min-w-0 flex-1"><h3 className="truncate font-bold text-ink">{document.title}</h3><p className="mt-1 text-xs text-muted">{document.subject || document.documentType || 'Tài liệu'} · {new Date(document.createdAt).toLocaleDateString('vi-VN')}</p>{document.status === 'rejected' && document.rejectionReason && <p className="mt-1 text-xs text-rose-600">Lý do: {document.rejectionReason}</p>}</div>
+          <div className="min-w-0 flex-1"><h3 className="truncate font-bold text-ink">{document.title}</h3><p className="mt-1 text-xs text-muted">{document.subject || document.documentType || 'Tài liệu'} · {formatDate(document.createdAt)}</p>{document.status === 'rejected' && document.rejectionReason && <p className="mt-1 text-xs text-rose-600">Lý do: {document.rejectionReason}</p>}</div>
           <StatusBadge status={document.status} />
           {document.status === 'approved' && <Link to={`/documents/${document._id}`} className="text-sm font-bold text-brand-600">Xem</Link>}
           {document.status === 'approved' && <Link to={`/upload?replace=${document._id}`} className="text-sm font-bold text-brand-600">Phiên bản mới</Link>}
