@@ -10,6 +10,8 @@ import userRoutes from './routes/user.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import featureRoutes from './routes/feature.routes.js';
 import { notFound, errorHandler } from './middleware/error.middleware.js';
+import { connectDatabase } from './config/database.js';
+import { asyncHandler } from './utils/asyncHandler.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -18,6 +20,10 @@ app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
 app.use(express.json({ limit: '1mb' }));
 app.use(morgan('dev'));
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 300 }));
+app.use('/api', asyncHandler(async (_req, _res, next) => {
+  await connectDatabase();
+  next();
+}));
 app.get('/', (_req, res) => res.json({ status: 'ok', message: 'StudyShare API is running' }));
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
