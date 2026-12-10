@@ -109,7 +109,7 @@ StudyShare là dự án gồm frontend và backend riêng. Vercel nên phục v�
 1. Tạo hoặc chỉnh sửa Vercel Project để **Root Directory** là `frontend`.
 2. Chọn Vite làm framework preset; dùng build command `npm run build` và output directory `dist`.
 3. Trong **Environment Variables**, đặt `VITE_API_URL` thành URL API backend, bao gồm tiền tố `/api`, ví dụ `https://<api-domain>/api`. Biến này được nhúng vào frontend lúc build; sau khi thay đổi cần redeploy.
-4. Triển khai backend riêng (ví dụ trên Render, Railway hoặc dịch vụ Node.js tương đương), rồi cấu hình ở backend tối thiểu `MONGODB_URI`, `JWT_SECRET` và `CLIENT_URL` bằng origin của site Vercel, ví dụ `https://<project>.vercel.app`. Cấu hình SMTP nếu cần gửi email đặt lại mật khẩu.
+4. Triển khai backend riêng (ví dụ trên Render, Railway hoặc dịch vụ Node.js tương đương), rồi cấu hình ở backend tối thiểu `MONGODB_URI`, `JWT_SECRET` và `CLIENT_URL` bằng origin production của site Vercel, ví dụ `https://<project>.vercel.app`. Nếu cần cho phép thêm origin (như preview deployment), điền danh sách origin cách nhau bằng dấu phẩy vào `CORS_ORIGINS`. Cấu hình SMTP nếu cần gửi email đặt lại mật khẩu.
 5. Kiểm tra `https://<api-domain>/api/health` trả về trạng thái `ok`, rồi mở domain Vercel và thử đăng nhập/tìm kiếm.
 
 Tệp `frontend/vercel.json` cấu hình fallback cho React Router để các URL con như `/search` hoặc `/documents/<id>` tiếp tục được frontend xử lý khi tải lại trang. Không đặt `VITE_API_URL` thành domain Vercel của frontend trừ khi API thực sự được triển khai tại cùng origin.

@@ -16,7 +16,13 @@ import { asyncHandler } from './utils/asyncHandler.js';
 const app = express();
 app.set('trust proxy', 1);
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
+const corsOrigins = new Set([
+  process.env.CLIENT_URL || 'http://localhost:5173',
+  ...(process.env.CORS_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean)
+]);
+app.use(cors({
+  origin: (origin, callback) => callback(null, !origin || corsOrigins.has(origin))
+}));
 app.use(express.json({ limit: '1mb' }));
 app.use(morgan('dev'));
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 300 }));
