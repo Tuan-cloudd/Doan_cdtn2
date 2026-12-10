@@ -19,6 +19,7 @@ app.use(express.json({ limit: '1mb' }));
 app.use(morgan('dev'));
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 300 }));
 app.get('/', (_req, res) => res.json({ status: 'ok', message: 'StudyShare API is running' }));
+app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
 app.use('/api/auth', authRoutes);
 app.use('/api/documents', documentRoutes);
