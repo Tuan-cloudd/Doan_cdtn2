@@ -58,14 +58,14 @@ function createMongoTransaction(session) {
       return Document.findOneAndUpdate(
         { _id: documentId, status: 'pending' },
         { $set: { status: 'rejected', rejectionReason: reason } },
-        { new: true, runValidators: true, session }
+        { returnDocument: 'after', runValidators: true, session }
       );
     },
     approvePending(documentId) {
       return Document.findOneAndUpdate(
         { _id: documentId, status: 'pending' },
         { $set: { status: 'approved', rejectionReason: '' } },
-        { new: true, runValidators: true, session }
+        { returnDocument: 'after', runValidators: true, session }
       );
     },
     archiveApproved(familyIds, activeDocumentId) {

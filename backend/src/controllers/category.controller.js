@@ -1,5 +1,6 @@
 import Category from '../models/Category.js';
 import Subject from '../models/Subject.js';
+import { searchUniversities } from '../data/hcmUniversities.js';
 
 export async function listCategories(_req, res) {
   const [categories, subjects] = await Promise.all([
@@ -13,6 +14,10 @@ export async function listCategories(_req, res) {
     description: subject.description
   })));
   res.json({ categories });
+}
+
+export async function listUniversities(req, res) {
+  res.json({ universities: searchUniversities(req.query.q) });
 }
 
 export async function createCategory(req, res) {

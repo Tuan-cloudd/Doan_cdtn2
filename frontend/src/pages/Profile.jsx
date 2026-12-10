@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api, getErrorMessage } from '../services/api.js';
 import { formatDate } from '../utils/date.js';
+import Autocomplete from '../components/Autocomplete.jsx';
 
 export default function Profile() {
   const { user, setUser, logout } = useAuth();
@@ -11,13 +12,35 @@ export default function Profile() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [passwordNotice, setPasswordNotice] = useState('');
+  const [noticeType, setNoticeType] = useState('success');
+  const [universities, setUniversities] = useState([]);
+  const [universityDraft, setUniversityDraft] = useState(user?.university || '');
+  const [universitySelected, setUniversitySelected] = useState(Boolean(user?.university));
+  const [universityLoading, setUniversityLoading] = useState(false);
   useEffect(() => { api.get('/users/documents').then(({ data }) => setDocuments(data.documents)).catch((err) => setError(getErrorMessage(err))); }, []);
+  useEffect(() => {
+    setUniversityDraft(user?.university || '');
+    setUniversitySelected(Boolean(user?.university));
+  }, [user?.university]);
+  useEffect(() => {
+    setUniversityLoading(true);
+    api.get('/categories/universities')
+      .then(({ data }) => setUniversities(data.universities || []))
+      .catch(() => setUniversities([]))
+      .finally(() => setUniversityLoading(false));
+  }, []);
   async function updateProfile(event) {
-    event.preventDefault(); setNotice('');
+    event.preventDefault(); setNotice(''); setNoticeType('success');
+    if (universityDraft && !universitySelected) {
+      setNoticeType('error');
+      setNotice('Vui lòng chọn trường đại học từ danh sách.');
+      return;
+    }
     try {
-      const { data } = await api.put('/users/profile', Object.fromEntries(new FormData(event.currentTarget)));
-      setUser(data.user); setNotice('Thông tin đã được cập nhật.');
-    } catch (err) { setNotice(getErrorMessage(err)); }
+      const values = Object.fromEntries(new FormData(event.currentTarget));
+      const { data } = await api.put('/users/profile', { ...values, university: universityDraft });
+      setUser(data.user); setNoticeType('success'); setNotice('Thông tin đã được cập nhật.');
+    } catch (err) { setNoticeType('error'); setNotice(getErrorMessage(err)); }
   }
   async function updatePassword(event) {
     event.preventDefault(); setPasswordNotice('');
@@ -53,9 +76,19 @@ export default function Profile() {
     <div className="grid items-start gap-6 lg:grid-cols-[.8fr_1.2fr]">
       <div className="space-y-6">
         <form className="card space-y-4 p-6" onSubmit={updateProfile}>
-          <h2 className="text-lg font-extrabold">Thông tin cá nhân</h2>{notice && <p className="notice-success">{notice}</p>}
+          <h2 className="text-lg font-extrabold">Thông tin cá nhân</h2>{notice && <p className={noticeType === 'error' ? 'notice-error' : 'notice-success'}>{notice}</p>}
           <label className="block"><span className="label">Họ tên</span><input className="field" name="name" defaultValue={user.name} required maxLength="80" /></label>
           <label className="block"><span className="label">Email</span><input className="field bg-slate-50" value={user.email} disabled /></label>
+          <Autocomplete
+            label="Trường đại học"
+            name="university"
+            value={universityDraft}
+            options={universities}
+            loading={universityLoading}
+            placeholder="Gõ tên trường đại học..."
+            onChange={setUniversityDraft}
+            onSelectionChange={setUniversitySelected}
+          />
           <label className="block"><span className="label">Giới thiệu</span><textarea className="field min-h-24" name="bio" defaultValue={user.bio} maxLength="500" /></label>
           <button className="button-primary">Lưu thay đổi</button>
         </form>

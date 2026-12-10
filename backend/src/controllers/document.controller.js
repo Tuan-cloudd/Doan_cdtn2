@@ -4,19 +4,43 @@ import Rating from '../models/Rating.js';
 import Favorite from '../models/Favorite.js';
 import Download from '../models/Download.js';
 import Notification from '../models/Notification.js';
+import Category from '../models/Category.js';
+import Subject from '../models/Subject.js';
+import User from '../models/User.js';
+import { isValidUniversity, normalizeSearchText } from '../data/hcmUniversities.js';
 import { deleteGridFsDocumentFile, getDocumentFile, storeDocumentFile } from '../services/document-file.service.js';
 
 const cardPopulate = { path: 'owner', select: 'name' };
 
+function buildSearchText(document, ownerName = '') {
+  const raw = [
+    document.title,
+    document.originalName,
+    document.description,
+    document.university,
+    document.subject,
+    document.documentType,
+    document.faculty,
+    document.major,
+    ownerName
+  ].filter(Boolean).join(' ');
+  const normalized = normalizeSearchText(raw).replace(/\s+/g, '');
+  return `${normalizeSearchText(raw)} ${normalized}`;
+}
+
 async function createDocumentWithFile(fields, file) {
   const storedName = await storeDocumentFile(file.buffer, file.originalname, file.mimetype);
   try {
-    return await Document.create({
+    const documentFields = {
       ...fields,
       originalName: file.originalname,
       storedName,
       mimeType: file.mimetype,
       size: file.size
+    };
+    documentFields.searchText = buildSearchText(documentFields, fields.ownerName);
+    return await Document.create({
+      ...documentFields
     });
   } catch (error) {
     try {
@@ -40,34 +64,95 @@ function pipeDocumentFile(file, res, next) {
 }
 
 export async function listDocuments(req, res) {
- const {
-  q, subject, major, faculty, type,
-  fileFormat,
-  sort = 'newest',
-  page = '1',
-  limit = '12'
-} = req.query;
+  const {
+    q, subject, major, faculty, type, university, owner,
+    dateFrom, dateTo, datePreset, fileFormat,
+    sort = 'newest', page = '1', limit = '12'
+  } = req.query;
   const pageNumber = Math.max(1, Number.parseInt(page, 10) || 1);
   const pageSize = Math.min(40, Math.max(1, Number.parseInt(limit, 10) || 12));
   const filter = { status: 'approved' };
   const formatMimeTypes = {
-  pdf: ['application/pdf'],
-  word: [
-    'application/msword',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-  ],
-  powerpoint: [
-    'application/vnd.ms-powerpoint',
-    'application/vnd.openxmlformats-officedocument.presentationml.presentation'
-  ]
-};
-
-if (fileFormat && formatMimeTypes[fileFormat]) {
-  filter.mimeType = { $in: formatMimeTypes[fileFormat] };
-}
-  if (q?.trim()) filter.$text = { $search: q.trim() };
-  for (const [key, value] of Object.entries({ subject, major, faculty, documentType: type })) {
-    if (value) filter[key] = value;
+    pdf: ['application/pdf'],
+    word: ['application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+    powerpoint: ['application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'],
+    excel: ['application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
+  };
+  if (fileFormat && formatMimeTypes[fileFormat]) filter.mimeType = { $in: formatMimeTypes[fileFormat] };
+  for (const [key, value] of Object.entries({ subject, major, faculty, university, documentType: type })) {
+    if (!value) continue;
+    const values = String(value).split(',').map((item) => item.trim()).filter(Boolean);
+    filter[key] = values.length > 1 ? { $in: values } : values[0];
+  }
+  if (q?.trim()) {
+    const normalizedQuery = normalizeSearchText(q).replace(/\s+/g, '');
+    if (normalizedQuery) {
+      const escaped = normalizedQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const rawEscaped = q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      filter.$or = [
+        { searchText: { $regex: escaped, $options: 'i' } },
+        { title: { $regex: rawEscaped, $options: 'i' } },
+        { description: { $regex: rawEscaped, $options: 'i' } },
+        { originalName: { $regex: rawEscaped, $options: 'i' } },
+        { university: { $regex: rawEscaped, $options: 'i' } },
+        { subject: { $regex: rawEscaped, $options: 'i' } },
+        { documentType: { $regex: rawEscaped, $options: 'i' } },
+        { ownerName: { $regex: rawEscaped, $options: 'i' } }
+      ];
+    }
+  }
+  if (owner?.trim()) {
+    const users = await User.find().select('name').lean();
+    const normalizedOwner = normalizeSearchText(owner).replace(/\s+/g, '');
+    const ids = users
+      .filter((user) => {
+        const name = normalizeSearchText(user.name).replace(/\s+/g, '');
+        return name.includes(normalizedOwner);
+      })
+      .map((user) => user._id);
+    filter.owner = ids.length ? { $in: ids } : { $in: [] };
+  }
+  if (datePreset || dateFrom || dateTo) {
+    const now = new Date();
+    const vietnamOffset = 7 * 60;
+    const localNow = new Date(now.getTime() + vietnamOffset * 60 * 1000);
+    const startOfLocalDay = new Date(Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), localNow.getUTCDate()) - vietnamOffset * 60 * 1000);
+    let start;
+    let end;
+    if (datePreset === 'today') {
+      start = startOfLocalDay;
+      end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+    } else if (datePreset === 'yesterday') {
+      end = startOfLocalDay;
+      start = new Date(end.getTime() - 24 * 60 * 60 * 1000);
+    } else if (datePreset === '7days') {
+      start = new Date(startOfLocalDay.getTime() - 6 * 24 * 60 * 60 * 1000);
+      end = new Date(startOfLocalDay.getTime() + 24 * 60 * 60 * 1000);
+    } else if (datePreset === '30days') {
+      start = new Date(startOfLocalDay.getTime() - 29 * 24 * 60 * 60 * 1000);
+      end = new Date(startOfLocalDay.getTime() + 24 * 60 * 60 * 1000);
+    } else if (datePreset === 'week') {
+      const day = (startOfLocalDay.getUTCDay() + 6) % 7;
+      start = new Date(startOfLocalDay.getTime() - day * 24 * 60 * 60 * 1000);
+      end = new Date(start.getTime() + 7 * 24 * 60 * 60 * 1000);
+    } else if (datePreset === 'month') {
+      start = new Date(Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth(), 1) - vietnamOffset * 60 * 1000);
+      end = new Date(Date.UTC(localNow.getUTCFullYear(), localNow.getUTCMonth() + 1, 1) - vietnamOffset * 60 * 1000);
+    }
+    if (dateFrom && dateTo) {
+      if (dateFrom > dateTo) return res.status(400).json({ message: 'Ngày bắt đầu không được lớn hơn ngày kết thúc' });
+      start = new Date(`${dateFrom}T00:00:00+07:00`);
+      end = new Date(`${dateTo}T00:00:00+07:00`);
+      end = new Date(end.getTime() + 24 * 60 * 60 * 1000);
+    } else if (dateFrom) {
+      start = new Date(`${dateFrom}T00:00:00+07:00`);
+    } else if (dateTo) {
+      end = new Date(`${dateTo}T00:00:00+07:00`);
+      end = new Date(end.getTime() + 24 * 60 * 60 * 1000);
+    }
+    if (start && end) filter.createdAt = { $gte: start, $lt: end };
+    else if (start) filter.createdAt = { $gte: start };
+    else if (end) filter.createdAt = { $lt: end };
   }
   const sortBy = sort === 'popular' ? { downloads: -1, createdAt: -1 } : sort === 'rated' ? { averageRating: -1, ratingCount: -1 } : { createdAt: -1 };
   const [documents, total] = await Promise.all([
@@ -90,15 +175,34 @@ export async function getDocument(req, res) {
 
 export async function createDocument(req, res) {
   if (!req.file) return res.status(400).json({ message: 'Vui lòng chọn tệp tài liệu' });
-  const { title, description, faculty, major, subject, documentType, keywords } = req.body;
+  const { title, description, university, faculty, major, subject, documentType, keywords } = req.body;
   if (!title?.trim()) return res.status(400).json({ message: 'Tiêu đề là bắt buộc' });
+  if (title.trim().length > 180) return res.status(400).json({ message: 'Tiêu đề không được vượt quá 180 ký tự' });
+  if (typeof description === 'string' && description.length > 3000) return res.status(400).json({ message: 'Mô tả không được vượt quá 3000 ký tự' });
+  if (typeof university === 'string' && university.trim() && !isValidUniversity(university)) {
+    return res.status(400).json({ message: 'Vui lòng chọn trường đại học từ danh sách' });
+  }
+  if (typeof documentType === 'string' && documentType.trim()) {
+    const validType = await Category.exists({ name: documentType.trim(), type: 'documentType' });
+    if (!validType) return res.status(400).json({ message: 'Loại tài liệu không hợp lệ' });
+  }
+  let normalizedSubject = typeof subject === 'string' ? subject.trim().slice(0, 160) : '';
+  if (normalizedSubject) {
+    const escaped = normalizedSubject.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    let subjectRecord = await Subject.findOne({ name: { $regex: `^${escaped}$`, $options: 'i' } });
+    if (!subjectRecord) subjectRecord = await Subject.create({ name: normalizedSubject });
+    normalizedSubject = subjectRecord.name;
+  }
   const keywordList = typeof keywords === 'string'
     ? keywords.split(',').map((word) => word.trim().toLowerCase()).filter(Boolean).slice(0, 20)
     : [];
   const document = await createDocumentWithFile({
-    title: title.trim(), description, faculty, major, subject, documentType,
+    title: title.trim(), description: typeof description === 'string' ? description.trim() : '',
+    university: typeof university === 'string' ? university.trim() : '',
+    faculty, major, subject: normalizedSubject, documentType,
     keywords: keywordList,
-    owner: req.user._id
+    owner: req.user._id,
+    ownerName: req.user.name
   }, req.file);
   res.status(201).json({ document, message: 'Tài liệu đã được gửi để quản trị viên duyệt' });
 }
@@ -109,6 +213,21 @@ export async function createDocumentVersion(req, res) {
   if (!previous) return res.status(404).json({ message: 'Không tìm thấy tài liệu của bạn' });
   const title = String(req.body.title || previous.title).trim();
   if (!title) return res.status(400).json({ message: 'Tiêu đề là bắt buộc' });
+  if (title.length > 180) return res.status(400).json({ message: 'Tiêu đề không được vượt quá 180 ký tự' });
+  const university = req.body.university !== undefined ? String(req.body.university).trim() : previous.university || '';
+  if (university && !isValidUniversity(university)) return res.status(400).json({ message: 'Vui lòng chọn trường đại học từ danh sách' });
+  const documentType = req.body.documentType !== undefined ? String(req.body.documentType).trim() : previous.documentType || '';
+  if (documentType) {
+    const validType = await Category.exists({ name: documentType, type: 'documentType' });
+    if (!validType) return res.status(400).json({ message: 'Loại tài liệu không hợp lệ' });
+  }
+  let subject = req.body.subject !== undefined ? String(req.body.subject).trim().slice(0, 160) : previous.subject || '';
+  if (subject) {
+    const escaped = subject.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    let subjectRecord = await Subject.findOne({ name: { $regex: `^${escaped}$`, $options: 'i' } });
+    if (!subjectRecord) subjectRecord = await Subject.create({ name: subject });
+    subject = subjectRecord.name;
+  }
   const keywordList = typeof req.body.keywords === 'string'
     ? req.body.keywords.split(',').map((word) => word.trim().toLowerCase()).filter(Boolean).slice(0, 20)
     : previous.keywords;
@@ -117,10 +236,12 @@ export async function createDocumentVersion(req, res) {
     description: req.body.description !== undefined ? String(req.body.description).trim().slice(0, 3000) : previous.description,
     faculty: req.body.faculty || previous.faculty,
     major: req.body.major || previous.major,
-    subject: req.body.subject || previous.subject,
-    documentType: req.body.documentType || previous.documentType,
+    university,
+    subject,
+    documentType,
     keywords: keywordList,
     owner: req.user._id,
+    ownerName: req.user.name,
     status: 'pending',
     version: (previous.version || 1) + 1,
     previousDocument: previous._id,
@@ -187,7 +308,7 @@ export async function rateDocument(req, res) {
   await Rating.findOneAndUpdate(
     { document: document._id, user: req.user._id },
     { value },
-    { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true }
   );
   const aggregate = await Rating.aggregate([
     { $match: { document: document._id } },

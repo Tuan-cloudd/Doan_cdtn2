@@ -99,7 +99,7 @@ function version(_id, status, number, previousDocument = null) {
   return { _id, status, version: number, previousDocument, rejectionReason: '', versionRevision: 0 };
 }
 
-test('version documents default to pending and archived is a valid status', () => {
+test('version documents default to pending and archived is a valid status', async () => {
   const document = new Document({
     title: 'Versioned document',
     originalName: 'notes.pdf',
@@ -113,7 +113,7 @@ test('version documents default to pending and archived is a valid status', () =
   assert.equal(document.status, 'pending');
   assert.equal(String(document.previousDocument), '64b000000000000000000002');
   document.status = 'archived';
-  assert.equal(document.validateSync(), undefined);
+  await assert.doesNotReject(() => document.validate());
 });
 
 test('rejecting a new version keeps the approved version active', async () => {

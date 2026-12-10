@@ -3,6 +3,17 @@ import { api } from '../services/api.js';
 
 const AuthContext = createContext(null);
 
+async function requestLogin(credentials) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await api.post('/auth/login', credentials);
+    } catch (error) {
+      if (error.code !== 'ERR_NETWORK' || attempt >= 4) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+    }
+  }
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(Boolean(localStorage.getItem('studyshare_token')));
@@ -19,7 +30,7 @@ export function AuthProvider({ children }) {
     user,
     loading,
     async login(credentials) {
-      const { data } = await api.post('/auth/login', credentials);
+      const { data } = await requestLogin(credentials);
       localStorage.setItem('studyshare_token', data.token);
       setUser(data.user);
       return data.user;
