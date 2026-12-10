@@ -7,6 +7,7 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "seed": "node src/seeds/seed.js",
+    "test": "node --test",
     "migrate:files": "node src/scripts/migrateLocalFilesToGridFs.js"
   },
   "dependencies": {
@@ -18,7 +19,7 @@
     "express-rate-limit": "^7.4.1",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.8.1",
+    "mongoose": "^9.13.3",
     "morgan": "^1.10.0",
     "multer": "^2.5.0",
     "nodemailer": "^10.6.1"

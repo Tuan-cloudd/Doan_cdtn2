@@ -3,14 +3,35 @@ import User from '../models/User.js';
 import Document from '../models/Document.js';
 import Favorite from '../models/Favorite.js';
 import { removeDocumentData } from '../services/document.service.js';
+import { isValidUniversity } from '../data/hcmUniversities.js';
+import Subject from '../models/Subject.js';
+import Category from '../models/Category.js';
+
+function publicProfile(user) {
+  return {
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    bio: user.bio,
+    university: user.university || ''
+  };
+}
 
 export async function updateProfile(req, res) {
-  const { name, bio } = req.body;
+  const { name, bio, university } = req.body;
   if (typeof name !== 'string' || !name.trim()) return res.status(400).json({ message: 'Họ tên không được để trống' });
+  if (university !== undefined && typeof university !== 'string') {
+    return res.status(400).json({ message: 'Trường đại học không hợp lệ' });
+  }
+  if (typeof university === 'string' && university.trim() && !isValidUniversity(university)) {
+    return res.status(400).json({ message: 'Vui lòng chọn một trường đại học từ danh sách' });
+  }
   req.user.name = name.trim();
   req.user.bio = typeof bio === 'string' ? bio.trim().slice(0, 500) : req.user.bio;
+  if (typeof university === 'string') req.user.university = university.trim();
   await req.user.save();
-  res.json({ user: { id: req.user._id, name: req.user.name, email: req.user.email, role: req.user.role, bio: req.user.bio } });
+  res.json({ user: publicProfile(req.user) });
 }
 
 export async function changePassword(req, res) {
@@ -30,7 +51,7 @@ export async function myDocuments(req, res) {
 
 export async function getMyDocument(req, res) {
   const document = await Document.findOne({ _id: req.params.id, owner: req.user._id })
-    .select('title description originalName faculty major subject documentType keywords status');
+    .select('title description originalName university faculty major subject documentType keywords status');
   if (!document) return res.status(404).json({ message: 'Không tìm thấy tài liệu của bạn' });
   res.json({ document });
 }
@@ -54,11 +75,24 @@ export async function updateMyDocument(req, res) {
 
   document.title = req.body.title.trim();
   if (typeof req.body.description === 'string') document.description = req.body.description.trim();
-  for (const field of ['faculty', 'major', 'subject', 'documentType']) {
+  for (const field of ['faculty', 'major', 'subject', 'documentType', 'university']) {
     if (req.body[field] !== undefined && typeof req.body[field] !== 'string') {
       return res.status(400).json({ message: 'Thông tin phân loại tài liệu không hợp lệ' });
     }
     if (typeof req.body[field] === 'string') document[field] = req.body[field].trim();
+  }
+  if (document.university && !isValidUniversity(document.university)) {
+    return res.status(400).json({ message: 'Vui lòng chọn trường đại học từ danh sách' });
+  }
+  if (document.documentType) {
+    const validType = await Category.exists({ name: document.documentType, type: 'documentType' });
+    if (!validType) return res.status(400).json({ message: 'Loại tài liệu không hợp lệ' });
+  }
+  if (document.subject) {
+    const escaped = document.subject.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    let subjectRecord = await Subject.findOne({ name: { $regex: `^${escaped}$`, $options: 'i' } });
+    if (!subjectRecord) subjectRecord = await Subject.create({ name: document.subject });
+    document.subject = subjectRecord.name;
   }
   if (req.body.keywords !== undefined && typeof req.body.keywords !== 'string') {
     return res.status(400).json({ message: 'Từ khóa không hợp lệ' });
@@ -66,6 +100,10 @@ export async function updateMyDocument(req, res) {
   if (typeof req.body.keywords === 'string') {
     document.keywords = req.body.keywords.split(',').map((word) => word.trim().toLowerCase()).filter(Boolean).slice(0, 20);
   }
+  const searchRaw = [document.title, document.originalName, document.description, document.university, document.subject, document.documentType, document.faculty, document.major, req.user.name].filter(Boolean).join(' ');
+  const searchNormalized = searchRaw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
+  document.searchText = `${searchNormalized} ${searchNormalized.replace(/\s+/g, '')}`;
+  document.ownerName = req.user.name;
 
   await document.save();
   res.json({ document, message: 'Thông tin tài liệu đã được cập nhật' });
@@ -79,7 +117,7 @@ export async function deleteMyDocument(req, res) {
 }
 
 export async function myFavorites(req, res) {
-  const favorites = await Favorite.find({ user: req.user._id }).populate({
+  const favorites = await Favorite.find({ user: req.user._id, isActive: { $ne: false } }).populate({
     path: 'document',
     match: { status: 'approved' },
     populate: { path: 'owner', select: 'name' }

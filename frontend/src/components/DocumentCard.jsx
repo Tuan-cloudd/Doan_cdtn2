@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { formatDate } from '../utils/date.js';
 
 const typeIcon = (type = '') => type.toLowerCase().includes('đề') ? '▤' : type.toLowerCase().includes('bài') ? '▧' : '▱';
 
@@ -15,7 +16,7 @@ export default function DocumentCard({ document }) {
         {[document.subject, document.major].filter(Boolean).slice(0, 2).map((tag) => <span key={tag} className="rounded-md bg-slate-50 px-2 py-1 text-xs text-slate-600">{tag}</span>)}
       </div>
       <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-4 mt-5 text-xs text-muted">
-        <span>{document.owner?.name || 'Thành viên'} · {new Date(document.createdAt).toLocaleDateString('vi-VN')}</span>
+        <span>{document.owner?.name || 'Thành viên'} · {formatDate(document.createdAt)}</span>
         <span className="font-semibold text-amber-500">★ {Number(document.averageRating || 0).toFixed(1)} <span className="font-normal text-muted">({document.ratingCount || 0})</span></span>
       </div>
     </article>

@@ -6,6 +6,7 @@ const userSchema = new mongoose.Schema({
   passwordHash: { type: String, required: true, select: false },
   role: { type: String, enum: ['user', 'admin'], default: 'user' },
   bio: { type: String, trim: true, maxlength: 500, default: '' },
+  university: { type: String, trim: true, maxlength: 200, default: '' },
   isActive: { type: Boolean, default: true },
   passwordResetTokenHash: { type: String, select: false, default: '' },
   passwordResetExpires: { type: Date, select: false, default: null }

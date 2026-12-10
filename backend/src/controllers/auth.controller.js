@@ -10,6 +10,7 @@ const publicUser = (user) => ({
   email: user.email,
   role: user.role,
   bio: user.bio,
+  university: user.university || '',
   createdAt: user.createdAt
 });
 

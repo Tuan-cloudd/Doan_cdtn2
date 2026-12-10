@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api, fileUrl, getErrorMessage } from '../services/api.js';
 import OfficeDocumentPreview from '../components/OfficeDocumentPreview.jsx';
+import { formatDate } from '../utils/date.js';
 
 export default function DocumentDetail() {
   const { id } = useParams();
@@ -94,13 +95,13 @@ export default function DocumentDetail() {
           : null;
   return <div className="page-wrap py-10">
     <Link to="/search" className="mb-6 inline-block text-sm font-semibold text-muted hover:text-brand-600">← Quay lại thư viện</Link>
-    <div className="grid items-start gap-7 lg:grid-cols-[1fr_340px]">
-      <div>
+    <div className="grid min-w-0 items-start gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="min-w-0 max-w-full">
         <div className="card p-6 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-3xl"><div className="mb-3 flex flex-wrap gap-2"><span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">{document.documentType || 'Tài liệu'}</span><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">Đã duyệt</span></div>
               <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-ink">{document.title}</h1>
-              <p className="mt-3 text-sm text-muted">Đăng bởi <strong className="text-ink">{document.owner?.name}</strong> · {new Date(document.createdAt).toLocaleDateString('vi-VN')}</p>
+              <p className="mt-3 text-sm text-muted">Đăng bởi <strong className="text-ink">{document.owner?.name}</strong> · {formatDate(document.createdAt)}</p>
             </div>
             <div className="flex items-center gap-2">
               {user && String(user.id) === String(document.owner?._id) && <Link to={`/documents/${document._id}/edit`} className="button-secondary !px-3 !py-2">Chỉnh sửa thông tin</Link>}
@@ -124,7 +125,7 @@ export default function DocumentDetail() {
           <div className="mt-4 flex items-center gap-2"><span className="text-sm text-muted">Đánh giá tài liệu:</span>{[1, 2, 3, 4, 5].map((value) => <button key={value} aria-label={`Đánh giá ${value} sao`} disabled={!user} onClick={() => rate(value)} className="text-2xl text-amber-400 transition hover:scale-110 disabled:opacity-40">★</button>)}</div>
           {notice && <p className="mt-3 text-sm text-brand-700">{notice}</p>}
           {user ? <form onSubmit={submitComment} className="mt-5 flex flex-col gap-3 sm:flex-row"><input className="field flex-1" name="text" maxLength="2000" required placeholder="Chia sẻ nhận xét của bạn…" /><button className="button-primary" disabled={busy}>{busy ? 'Đang gửi…' : 'Gửi bình luận'}</button></form> : <p className="mt-4 text-sm text-muted"><Link to="/login" className="font-bold text-brand-600">Đăng nhập</Link> để đánh giá và bình luận.</p>}
-          <div className="mt-6 divide-y divide-slate-100">{comments.map((comment) => <article key={comment._id} className="py-4 first:pt-0"><div className="flex items-center justify-between"><strong className="text-sm text-ink">{comment.user?.name || 'Thành viên'}</strong><time className="text-xs text-muted">{new Date(comment.createdAt).toLocaleDateString('vi-VN')}</time></div><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{comment.text}</p></article>)}{!comments.length && <p className="py-5 text-sm text-muted">Chưa có bình luận nào.</p>}</div>
+          <div className="mt-6 divide-y divide-slate-100">{comments.map((comment) => <article key={comment._id} className="py-4 first:pt-0"><div className="flex items-center justify-between"><strong className="text-sm text-ink">{comment.user?.name || 'Thành viên'}</strong><time className="text-xs text-muted">{formatDate(comment.createdAt)}</time></div><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{comment.text}</p></article>)}{!comments.length && <p className="py-5 text-sm text-muted">Chưa có bình luận nào.</p>}</div>
         </section>
       </div>
       <aside className="card sticky top-24 p-5">

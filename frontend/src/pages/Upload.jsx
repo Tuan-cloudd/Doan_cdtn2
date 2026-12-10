@@ -1,20 +1,61 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, getErrorMessage } from '../services/api.js';
+import Autocomplete from '../components/Autocomplete.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 
 export default function Upload() {
   const [categories, setCategories] = useState([]);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [busy, setBusy] = useState(false);
+  const [universities, setUniversities] = useState([]);
+  const [subjects, setSubjects] = useState([]);
+  const [universityDraft, setUniversityDraft] = useState('');
+  const [universitySelected, setUniversitySelected] = useState(true);
+  const [subjectDraft, setSubjectDraft] = useState('');
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const replaceId = searchParams.get('replace');
-  useEffect(() => { api.get('/categories').then(({ data }) => setCategories(data.categories)).catch((err) => setError(getErrorMessage(err))); }, []);
+  useEffect(() => {
+    Promise.all([
+      api.get('/categories'),
+      api.get('/categories/universities')
+    ])
+      .then(([categoryResult, universityResult]) => {
+        const categoryList = categoryResult.data.categories || [];
+        setCategories(categoryList);
+        setSubjects(categoryList.filter((category) => category.type === 'subject').map((category) => category.name));
+        setUniversities(universityResult.data.universities || []);
+        if (!replaceId) {
+          setUniversityDraft(user?.university || '');
+          setUniversitySelected(Boolean(user?.university));
+        }
+      })
+      .catch((err) => setError(getErrorMessage(err)));
+  }, [replaceId, user?.university]);
+  useEffect(() => {
+    if (!replaceId) return;
+    api.get(`/users/documents/${replaceId}`)
+      .then(({ data }) => {
+        setUniversityDraft(data.document.university || user?.university || '');
+        setUniversitySelected(true);
+        setSubjectDraft(data.document.subject || '');
+      })
+      .catch((err) => setError(getErrorMessage(err)));
+  }, [replaceId, user?.university]);
   async function submit(event) {
     event.preventDefault(); setBusy(true); setError(''); setSuccess('');
     const form = event.currentTarget;
     const formData = new FormData(form);
+    formData.set('university', universityDraft);
+    formData.set('subject', subjectDraft);
+    if (universityDraft && !universitySelected) {
+      setBusy(false);
+      setError('Vui lòng chọn trường đại học từ danh sách hoặc để trống.');
+      return;
+    }
     try {
       const endpoint = replaceId ? `/documents/${replaceId}/version` : '/documents';
       const { data } = await api.post(endpoint, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
@@ -34,12 +75,26 @@ export default function Upload() {
       <label className="block"><span className="label">Mô tả</span><textarea className="field min-h-28 resize-y" name="description" maxLength="3000" placeholder="Giới thiệu nội dung và đối tượng phù hợp…" /></label>
       {replaceId && <label className="block"><span className="label">Ghi chú phiên bản</span><textarea className="field min-h-20" name="versionNote" maxLength="1000" placeholder="Những nội dung đã cập nhật trong phiên bản này…" /></label>}
       <div className="grid gap-5 sm:grid-cols-2">
-        <CategoryField name="faculty" label="Khoa" options={options('faculty')} />
-        <CategoryField name="major" label="Ngành học" options={options('major')} />
-        <CategoryField name="subject" label="Môn học" options={options('subject')} />
-        <CategoryField name="documentType" label="Loại tài liệu" options={options('documentType')} />
+        <Autocomplete
+          label="Trường đại học"
+          name="university"
+          value={universityDraft}
+          options={universities}
+          placeholder="Gõ tên trường đại học..."
+          onChange={setUniversityDraft}
+          onSelectionChange={setUniversitySelected}
+        />
+        <Autocomplete
+          label="Môn học"
+          name="subject"
+          value={subjectDraft}
+          options={subjects}
+          placeholder="Gõ hoặc chọn môn học..."
+          allowFreeText
+          onChange={setSubjectDraft}
+        />
+        <CategoryField name="documentType" label="Loại tài liệu" options={options('documentType')} required />
       </div>
-      <label className="block"><span className="label">Từ khóa</span><input className="field" name="keywords" placeholder="cơ sở dữ liệu, SQL, ôn tập (cách nhau bằng dấu phẩy)" /></label>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
         <Link to="/search" className="text-sm font-semibold text-muted hover:text-ink">Hủy</Link>
         <button className="button-primary" disabled={busy}>{busy ? 'Đang tải lên…' : 'Gửi duyệt tài liệu →'}</button>
@@ -48,8 +103,8 @@ export default function Upload() {
   </div>;
 }
 
-function CategoryField({ name, label, options }) {
-  return <label className="block"><span className="label">{label}</span>{options.length
-    ? <select className="field" name={name}><option value="">Chọn {label.toLowerCase()}</option>{options.map((item) => <option key={item._id} value={item.name}>{item.name}</option>)}</select>
-    : <input className="field" name={name} placeholder={label} />}</label>;
+function CategoryField({ name, label, options, required = false }) {
+  return <label className="block"><span className="label">{label}{required ? ' *' : ''}</span>{options.length
+    ? <select className="field" name={name} required={required}><option value="">Chọn {label.toLowerCase()}</option>{options.map((item) => <option key={item._id} value={item.name}>{item.name}</option>)}</select>
+    : <p className="rounded-xl bg-slate-50 px-3 py-3 text-sm text-muted">Chưa có danh mục {label.toLowerCase()} phù hợp.</p>}</label>;
 }

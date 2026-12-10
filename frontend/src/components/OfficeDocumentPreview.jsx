@@ -85,7 +85,7 @@ export default function OfficeDocumentPreview({ documentId, format }) {
     };
   }, [documentId, format]);
 
-  return <section className="card mt-6 overflow-hidden">
+  return <section className="card mt-6 w-full min-w-0 max-w-full overflow-hidden">
     <div className="border-b border-slate-100 px-5 py-3">
       <h2 className="font-bold">Xem trước {format.toUpperCase()}</h2>
     </div>
@@ -93,7 +93,7 @@ export default function OfficeDocumentPreview({ documentId, format }) {
     {status === 'missing' && <p className="px-5 py-4 text-sm text-rose-600" role="alert">Không tìm thấy tệp gốc trên máy chủ. Hãy tải tài liệu lên lại hoặc liên hệ quản trị viên.</p>}
     {status === 'error' && <p className="px-5 py-4 text-sm text-rose-600" role="alert">Không thể xem trước tệp này. Bạn vẫn có thể tải xuống bằng nút bên cạnh.</p>}
     {(format === 'xls' || format === 'xlsx') && status === 'ready'
-      ? <div className="max-h-[720px] min-h-[320px] overflow-auto bg-slate-100 p-3 sm:p-6">
+      ? <div className="max-h-[720px] min-h-[320px] w-full max-w-full overflow-auto bg-slate-100 p-3 sm:p-6">
         {sheets.length > 0
           ? <>
             <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="Trang tính">
@@ -107,14 +107,14 @@ export default function OfficeDocumentPreview({ documentId, format }) {
               >{sheet.name}</button>)}
             </div>
             <p className="mb-2 text-xs text-muted">Bản xem trước hiển thị tối đa 100 dòng và 20 cột cho mỗi trang tính.</p>
-            <table className="min-w-full border-collapse bg-white text-left text-sm">
+            <table className="w-max min-w-full border-collapse bg-white text-left text-sm">
               <thead><tr>
                 <th className="border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-muted">#</th>
                 {Array.from({ length: Math.max(0, ...sheets[activeSheet].rows.map((row) => row.length)) }, (_, index) => <th key={index} className="border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-muted">{columnLabel(index)}</th>)}
               </tr></thead>
               <tbody>{sheets[activeSheet].rows.map((row, rowIndex) => <tr key={rowIndex}>
                 <th className="border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-muted">{rowIndex + 1}</th>
-                {row.map((cell, cellIndex) => <td key={cellIndex} className="max-w-xs whitespace-pre-wrap border border-slate-200 px-3 py-2">{cell}</td>)}
+                {row.map((cell, cellIndex) => <td key={cellIndex} className="min-w-[120px] max-w-[180px] whitespace-pre-wrap border border-slate-200 px-3 py-2">{cell}</td>)}
               </tr>)}</tbody>
             </table>
           </>

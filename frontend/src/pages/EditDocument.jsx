@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, getErrorMessage } from '../services/api.js';
+import Autocomplete from '../components/Autocomplete.jsx';
 
 export default function EditDocument() {
   const { id } = useParams();
@@ -8,6 +9,11 @@ export default function EditDocument() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [universities, setUniversities] = useState([]);
+  const [subjects, setSubjects] = useState([]);
+  const [universityDraft, setUniversityDraft] = useState('');
+  const [universitySelected, setUniversitySelected] = useState(true);
+  const [subjectDraft, setSubjectDraft] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -15,13 +21,22 @@ export default function EditDocument() {
     setError('');
     api.get(`/users/documents/${id}`)
       .then(({ data }) => {
-        if (!cancelled) setDocument(data.document);
+        if (!cancelled) {
+          setDocument(data.document);
+          setUniversityDraft(data.document.university || '');
+          setUniversitySelected(true);
+          setSubjectDraft(data.document.subject || '');
+        }
       })
       .catch((err) => {
         if (!cancelled) setError(getErrorMessage(err));
       });
     return () => { cancelled = true; };
   }, [id]);
+  useEffect(() => {
+    api.get('/categories/universities').then(({ data }) => setUniversities(data.universities || [])).catch(() => setUniversities([]));
+    api.get('/categories').then(({ data }) => setSubjects((data.categories || []).filter((item) => item.type === 'subject').map((item) => item.name))).catch(() => setSubjects([]));
+  }, []);
 
   async function submit(event) {
     event.preventDefault();
@@ -29,6 +44,13 @@ export default function EditDocument() {
     setError('');
     setNotice('');
     const values = Object.fromEntries(new FormData(event.currentTarget));
+    values.university = universityDraft;
+    values.subject = subjectDraft;
+    if (universityDraft && !universitySelected) {
+      setBusy(false);
+      setError('Vui lòng chọn trường đại học từ danh sách hoặc để trống.');
+      return;
+    }
     try {
       const { data } = await api.put(`/users/documents/${id}`, values);
       setDocument(data.document);
@@ -66,9 +88,24 @@ export default function EditDocument() {
       <label className="block"><span className="label">Tiêu đề *</span><input className="field" name="title" defaultValue={document.title} required maxLength="180" /></label>
       <label className="block"><span className="label">Mô tả</span><textarea className="field min-h-32 resize-y" name="description" defaultValue={document.description || ''} maxLength="3000" /></label>
       <div className="grid gap-5 sm:grid-cols-2">
+        <Autocomplete
+          label="Trường đại học"
+          value={universityDraft}
+          options={universities}
+          placeholder="Gõ tên trường đại học..."
+          onChange={setUniversityDraft}
+          onSelectionChange={setUniversitySelected}
+        />
         <label className="block"><span className="label">Khoa</span><input className="field" name="faculty" defaultValue={document.faculty || ''} /></label>
         <label className="block"><span className="label">Ngành học</span><input className="field" name="major" defaultValue={document.major || ''} /></label>
-        <label className="block"><span className="label">Môn học</span><input className="field" name="subject" defaultValue={document.subject || ''} /></label>
+        <Autocomplete
+          label="Môn học"
+          name="subject"
+          value={subjectDraft}
+          options={subjects}
+          allowFreeText
+          onChange={setSubjectDraft}
+        />
         <label className="block"><span className="label">Loại tài liệu</span><input className="field" name="documentType" defaultValue={document.documentType || ''} /></label>
       </div>
       <label className="block"><span className="label">Từ khóa</span><input className="field" name="keywords" defaultValue={document.keywords?.join(', ') || ''} placeholder="Các từ khóa cách nhau bằng dấu phẩy" /></label>
