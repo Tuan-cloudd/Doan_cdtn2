@@ -8,6 +8,12 @@ import Category from '../models/Category.js';
 import Subject from '../models/Subject.js';
 import User from '../models/User.js';
 import { isValidUniversity, normalizeSearchText } from '../data/hcmUniversities.js';
+import {
+  buildAccentInsensitivePattern,
+  buildDocumentSearchClauses,
+  splitSearchTerms
+} from '../utils/search.js';
+import { parsePageSize } from '../utils/pagination.js';
 import { deleteGridFsDocumentFile, getDocumentFile, storeDocumentFile } from '../services/document-file.service.js';
 
 const cardPopulate = { path: 'owner', select: 'name' };
@@ -67,10 +73,10 @@ export async function listDocuments(req, res) {
   const {
     q, subject, major, faculty, type, university, owner,
     dateFrom, dateTo, datePreset, fileFormat,
-    sort = 'newest', page = '1', limit = '12'
+    sort = 'newest', page = '1', limit = '10'
   } = req.query;
   const pageNumber = Math.max(1, Number.parseInt(page, 10) || 1);
-  const pageSize = Math.min(40, Math.max(1, Number.parseInt(limit, 10) || 12));
+  const pageSize = parsePageSize(limit);
   const filter = { status: 'approved' };
   const formatMimeTypes = {
     pdf: ['application/pdf'],
@@ -84,32 +90,31 @@ export async function listDocuments(req, res) {
     const values = String(value).split(',').map((item) => item.trim()).filter(Boolean);
     filter[key] = values.length > 1 ? { $in: values } : values[0];
   }
-  if (q?.trim()) {
-    const normalizedQuery = normalizeSearchText(q).replace(/\s+/g, '');
-    if (normalizedQuery) {
-      const escaped = normalizedQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const rawEscaped = q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      filter.$or = [
-        { searchText: { $regex: escaped, $options: 'i' } },
-        { title: { $regex: rawEscaped, $options: 'i' } },
-        { description: { $regex: rawEscaped, $options: 'i' } },
-        { originalName: { $regex: rawEscaped, $options: 'i' } },
-        { university: { $regex: rawEscaped, $options: 'i' } },
-        { subject: { $regex: rawEscaped, $options: 'i' } },
-        { documentType: { $regex: rawEscaped, $options: 'i' } },
-        { ownerName: { $regex: rawEscaped, $options: 'i' } }
-      ];
-    }
+  const searchTerms = splitSearchTerms(typeof q === 'string' ? q.slice(0, 120) : '');
+  if (searchTerms.length) {
+    const userSearchTerms = [...new Set(searchTerms.filter((term) => Array.from(term).length > 1))];
+    const users = userSearchTerms.length
+      ? await User.find({
+        $or: userSearchTerms.map((term) => ({
+          name: { $regex: buildAccentInsensitivePattern(term), $options: 'i' }
+        }))
+      }).select('_id name').lean()
+      : [];
+    const ownerIdsByTerm = new Map(userSearchTerms.map((term) => {
+      const matcher = new RegExp(buildAccentInsensitivePattern(term), 'i');
+      return [term, users.filter((user) => matcher.test(user.name)).map((user) => user._id)];
+    }));
+    filter.$and = buildDocumentSearchClauses(searchTerms, ownerIdsByTerm);
   }
   if (owner?.trim()) {
-    const users = await User.find().select('name').lean();
-    const normalizedOwner = normalizeSearchText(owner).replace(/\s+/g, '');
-    const ids = users
-      .filter((user) => {
-        const name = normalizeSearchText(user.name).replace(/\s+/g, '');
-        return name.includes(normalizedOwner);
-      })
-      .map((user) => user._id);
+    const ownerTerms = splitSearchTerms(String(owner).slice(0, 120));
+    const ids = ownerTerms.length
+      ? (await User.find({
+        $and: ownerTerms.map((term) => ({
+          name: { $regex: buildAccentInsensitivePattern(term), $options: 'i' }
+        }))
+      }).select('_id').lean()).map((user) => user._id)
+      : [];
     filter.owner = ids.length ? { $in: ids } : { $in: [] };
   }
   if (datePreset || dateFrom || dateTo) {
@@ -178,6 +183,8 @@ export async function createDocument(req, res) {
   const { title, description, university, faculty, major, subject, documentType, keywords } = req.body;
   if (!title?.trim()) return res.status(400).json({ message: 'Tiêu đề là bắt buộc' });
   if (title.trim().length > 180) return res.status(400).json({ message: 'Tiêu đề không được vượt quá 180 ký tự' });
+  let normalizedSubject = typeof subject === 'string' ? subject.trim().slice(0, 160) : '';
+  if (!normalizedSubject) return res.status(400).json({ message: 'Bạn vui lòng chọn hoặc nhập môn học.' });
   if (typeof description === 'string' && description.length > 3000) return res.status(400).json({ message: 'Mô tả không được vượt quá 3000 ký tự' });
   if (typeof university === 'string' && university.trim() && !isValidUniversity(university)) {
     return res.status(400).json({ message: 'Vui lòng chọn trường đại học từ danh sách' });
@@ -186,13 +193,10 @@ export async function createDocument(req, res) {
     const validType = await Category.exists({ name: documentType.trim(), type: 'documentType' });
     if (!validType) return res.status(400).json({ message: 'Loại tài liệu không hợp lệ' });
   }
-  let normalizedSubject = typeof subject === 'string' ? subject.trim().slice(0, 160) : '';
-  if (normalizedSubject) {
-    const escaped = normalizedSubject.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    let subjectRecord = await Subject.findOne({ name: { $regex: `^${escaped}$`, $options: 'i' } });
-    if (!subjectRecord) subjectRecord = await Subject.create({ name: normalizedSubject });
-    normalizedSubject = subjectRecord.name;
-  }
+  const escapedSubject = normalizedSubject.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let subjectRecord = await Subject.findOne({ name: { $regex: `^${escapedSubject}$`, $options: 'i' } });
+  if (!subjectRecord) subjectRecord = await Subject.create({ name: normalizedSubject });
+  normalizedSubject = subjectRecord.name;
   const keywordList = typeof keywords === 'string'
     ? keywords.split(',').map((word) => word.trim().toLowerCase()).filter(Boolean).slice(0, 20)
     : [];
@@ -222,12 +226,11 @@ export async function createDocumentVersion(req, res) {
     if (!validType) return res.status(400).json({ message: 'Loại tài liệu không hợp lệ' });
   }
   let subject = req.body.subject !== undefined ? String(req.body.subject).trim().slice(0, 160) : previous.subject || '';
-  if (subject) {
-    const escaped = subject.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    let subjectRecord = await Subject.findOne({ name: { $regex: `^${escaped}$`, $options: 'i' } });
-    if (!subjectRecord) subjectRecord = await Subject.create({ name: subject });
-    subject = subjectRecord.name;
-  }
+  if (!subject) return res.status(400).json({ message: 'Bạn vui lòng chọn hoặc nhập môn học.' });
+  const escapedSubject = subject.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let subjectRecord = await Subject.findOne({ name: { $regex: `^${escapedSubject}$`, $options: 'i' } });
+  if (!subjectRecord) subjectRecord = await Subject.create({ name: subject });
+  subject = subjectRecord.name;
   const keywordList = typeof req.body.keywords === 'string'
     ? req.body.keywords.split(',').map((word) => word.trim().toLowerCase()).filter(Boolean).slice(0, 20)
     : previous.keywords;

@@ -12,6 +12,7 @@ export default function Profile() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [passwordNotice, setPasswordNotice] = useState('');
+  const [passwordNoticeType, setPasswordNoticeType] = useState('success');
   const [noticeType, setNoticeType] = useState('success');
   const [universities, setUniversities] = useState([]);
   const [universityDraft, setUniversityDraft] = useState(user?.university || '');
@@ -46,11 +47,21 @@ export default function Profile() {
     event.preventDefault(); setPasswordNotice('');
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form));
-    if (values.newPassword !== values.confirmPassword) return setPasswordNotice('Mật khẩu mới xác nhận chưa khớp.');
+    if (values.newPassword !== values.confirmPassword) {
+      setPasswordNoticeType('error');
+      setPasswordNotice('Mật khẩu mới xác nhận chưa khớp.');
+      return;
+    }
+    if (!window.confirm('Bạn có chắc chắn muốn đổi mật khẩu mới không?')) return;
     try {
       await api.put('/users/password', { currentPassword: values.currentPassword, newPassword: values.newPassword });
-      form.reset(); setPasswordNotice('Đã đổi mật khẩu.');
-    } catch (err) { setPasswordNotice(getErrorMessage(err)); }
+      form.reset();
+      setPasswordNoticeType('success');
+      setPasswordNotice('Đã đổi mật khẩu.');
+    } catch (err) {
+      setPasswordNoticeType('error');
+      setPasswordNotice(getErrorMessage(err));
+    }
   }
   function logoutAccount() {
     logout();
@@ -92,13 +103,22 @@ export default function Profile() {
           <label className="block"><span className="label">Giới thiệu</span><textarea className="field min-h-24" name="bio" defaultValue={user.bio} maxLength="500" /></label>
           <button className="button-primary">Lưu thay đổi</button>
         </form>
-        <form className="card space-y-4 p-6" onSubmit={updatePassword}>
-          <h2 className="text-lg font-extrabold">Đổi mật khẩu</h2>{passwordNotice && <p className="notice-success">{passwordNotice}</p>}
-          <label className="block"><span className="label">Mật khẩu hiện tại</span><input className="field" name="currentPassword" type="password" autoComplete="current-password" required /></label>
-          <label className="block"><span className="label">Mật khẩu mới</span><input className="field" name="newPassword" type="password" minLength="8" autoComplete="new-password" required /></label>
-          <label className="block"><span className="label">Xác nhận mật khẩu mới</span><input className="field" name="confirmPassword" type="password" minLength="8" autoComplete="new-password" required /></label>
-          <button className="button-secondary">Cập nhật mật khẩu</button>
-        </form>
+        <details className="card">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-6">
+            <span>
+              <strong className="block text-lg">Đổi mật khẩu</strong>
+              <span className="mt-1 block text-sm text-muted">Mở phần này khi bạn muốn cập nhật mật khẩu.</span>
+            </span>
+            <span className="text-muted">⌄</span>
+          </summary>
+          <form className="space-y-4 border-t border-slate-100 px-6 pb-6 pt-5" onSubmit={updatePassword}>
+            {passwordNotice && <p className={passwordNoticeType === 'error' ? 'notice-error' : 'notice-success'} role="status">{passwordNotice}</p>}
+            <label className="block"><span className="label">Mật khẩu hiện tại</span><input className="field" name="currentPassword" type="password" autoComplete="current-password" required /></label>
+            <label className="block"><span className="label">Mật khẩu mới</span><input className="field" name="newPassword" type="password" minLength="8" autoComplete="new-password" required /></label>
+            <label className="block"><span className="label">Xác nhận mật khẩu mới</span><input className="field" name="confirmPassword" type="password" minLength="8" autoComplete="new-password" required /></label>
+            <button type="submit" className="button-secondary">Cập nhật mật khẩu</button>
+          </form>
+        </details>
       </div>
       <section className="card p-6">
         <div className="mb-5 flex items-center justify-between"><div><h2 className="text-lg font-extrabold">Tài liệu đã đăng tải</h2><p className="mt-1 text-sm text-muted">{documents.length} tài liệu</p></div><Link to="/upload" className="button-primary !px-4 !py-2.5">+ Tải lên</Link></div>

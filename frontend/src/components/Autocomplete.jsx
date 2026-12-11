@@ -9,10 +9,12 @@ export default function Autocomplete({
   label,
   allowFreeText = false,
   loading = false,
-  name
+  name,
+  required = false
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
+  const listId = `${id}-options`;
   const rootRef = useRef(null);
 
   useEffect(() => {
@@ -35,15 +37,17 @@ export default function Autocomplete({
 
   return (
     <div ref={rootRef} className="relative">
-      {label && <span className="label">{label}</span>}
+      {label && <label className="label" htmlFor={id}>{label}{required ? ' *' : ''}</label>}
       <input
+        id={id}
         className="field"
         name={name}
+        required={required}
         value={value}
         placeholder={placeholder}
         role="combobox"
         aria-expanded={open}
-        aria-controls={id}
+        aria-controls={listId}
         autoComplete="off"
         onFocus={() => setOpen(true)}
         onChange={(event) => {
@@ -53,7 +57,7 @@ export default function Autocomplete({
         }}
       />
       {open && (
-        <div id={id} className="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+        <div id={listId} className="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
           {loading && <p className="px-3 py-2 text-sm text-muted">Đang tải...</p>}
           {!loading && !matches.length && <p className="px-3 py-2 text-sm text-muted">Không có gợi ý phù hợp</p>}
           {!loading && matches.map((option) => (

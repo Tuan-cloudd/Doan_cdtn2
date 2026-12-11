@@ -8,6 +8,7 @@ export function Layout() {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
   const notificationRef = useRef(null);
   useEffect(() => {
     if (!user) return;
@@ -47,14 +48,14 @@ export function Layout() {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-blue-100/70 bg-white/90 backdrop-blur-xl">
-        <div className="page-wrap flex h-[76px] items-center justify-between gap-5">
+        <div className="page-wrap flex h-[72px] items-center justify-between gap-3 sm:gap-5">
           <Link to="/" className="flex shrink-0 items-center gap-3">
             <span className="relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-white">
               <img src="/logo.png" alt="" className="absolute h-[76px] w-[76px] max-w-none object-cover" />
             </span>
             <span className="text-[19px] font-extrabold tracking-tight text-ink">Study<span className="text-brand-600">Share</span></span>
           </Link>
-          <nav className="hidden items-center gap-7 md:flex">
+          <nav className="hidden items-center gap-3 lg:flex lg:gap-5">
             <NavLink to="/" className={navClass} end>Tổng quan</NavLink>
             <NavLink to="/search" className={navClass}>Khám phá</NavLink>
             <NavLink to="/upload" className={navClass}>Chia sẻ tài liệu</NavLink>
@@ -74,7 +75,7 @@ export function Layout() {
                     </Link>) : <p className="py-8 text-center text-sm text-muted">Chưa có thông báo.</p>}</div>
                   </div>}
                 </div>
-                <Link to="/profile" className="hidden items-center gap-2 rounded-full bg-slate-50 py-1.5 pl-1.5 pr-3 text-sm font-semibold text-ink sm:flex">
+                <Link to="/profile" className="hidden items-center gap-2 rounded-full bg-slate-50 py-1.5 pl-1.5 pr-3 text-sm font-semibold text-ink transition hover:bg-brand-50 sm:flex">
                   <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-100 text-brand-700">{user.name?.[0]?.toUpperCase()}</span>
                   {user.name}
                 </Link>
@@ -83,11 +84,43 @@ export function Layout() {
             ) : (
               <>
                 <Link to="/login" className="hidden text-sm font-semibold text-ink hover:text-brand-600 sm:block">Đăng nhập</Link>
-                <Link to="/register" className="button-primary !px-4 !py-2.5">Tạo tài khoản</Link>
+                <Link to="/register" className="button-primary mobile-signup !min-h-10 !px-3 !py-2 text-xs sm:text-sm">Tạo tài khoản</Link>
               </>
             )}
+            <button
+              type="button"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 text-ink transition hover:bg-slate-50 lg:hidden"
+              aria-label={showMobileMenu ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
+              aria-expanded={showMobileMenu}
+              aria-controls="mobile-navigation"
+              onClick={() => setShowMobileMenu((current) => !current)}
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                {showMobileMenu ? <path d="m6 6 12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+              </svg>
+            </button>
           </div>
         </div>
+        {showMobileMenu && (
+          <nav id="mobile-navigation" className="page-wrap border-t border-slate-100 py-3 lg:hidden" aria-label="Điều hướng chính">
+            <div className="flex flex-col gap-1">
+              <NavLink to="/" className={navClass} end onClick={() => setShowMobileMenu(false)}>Tổng quan</NavLink>
+              <NavLink to="/search" className={navClass} onClick={() => setShowMobileMenu(false)}>Khám phá</NavLink>
+              <NavLink to="/upload" className={navClass} onClick={() => setShowMobileMenu(false)}>Chia sẻ tài liệu</NavLink>
+              {user ? (
+                <>
+                  <NavLink to="/profile" className={navClass} onClick={() => setShowMobileMenu(false)}>Hồ sơ cá nhân</NavLink>
+                  {user.role === 'admin' && <NavLink to="/admin" className={navClass} onClick={() => setShowMobileMenu(false)}>Quản trị</NavLink>}
+                </>
+              ) : (
+                <>
+                  <NavLink to="/login" className={navClass} onClick={() => setShowMobileMenu(false)}>Đăng nhập</NavLink>
+                  <NavLink to="/register" className={navClass} onClick={() => setShowMobileMenu(false)}>Tạo tài khoản</NavLink>
+                </>
+              )}
+            </div>
+          </nav>
+        )}
       </header>
       <main><Outlet /></main>
       <footer className="mt-24 border-t border-blue-100 bg-white">

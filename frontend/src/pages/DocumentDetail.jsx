@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api, fileUrl, getErrorMessage } from '../services/api.js';
 import OfficeDocumentPreview from '../components/OfficeDocumentPreview.jsx';
+import CollectionPicker from '../components/CollectionPicker.jsx';
 import { formatDate } from '../utils/date.js';
 
 export default function DocumentDetail() {
@@ -14,12 +15,9 @@ export default function DocumentDetail() {
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState('');
   const [notice, setNotice] = useState('');
-  const [collections, setCollections] = useState([]);
+  const [reportNotice, setReportNotice] = useState('');
   const load = () => api.get(`/documents/${id}`).then(({ data: result }) => setData(result)).catch((err) => setError(getErrorMessage(err)));
   useEffect(() => { load(); }, [id]);
-  useEffect(() => {
-    if (user) api.get('/features/collections').then(({ data }) => setCollections(data.collections)).catch(() => {});
-  }, [user]);
   async function submitComment(event) {
     event.preventDefault(); setBusy(true); setNotice('');
     const form = event.currentTarget;
@@ -42,21 +40,12 @@ export default function DocumentDetail() {
   async function report(event) {
     event.preventDefault();
     const form = event.currentTarget;
+    setReportNotice('');
     try {
       await api.post(`/features/documents/${id}/reports`, Object.fromEntries(new FormData(form)));
-      setNotice('Báo cáo đã được gửi cho quản trị viên.');
+      setReportNotice('Báo cáo đã được gửi cho quản trị viên.');
       form.reset();
-    } catch (err) { setNotice(getErrorMessage(err)); }
-  }
-  async function toggleInCollection(collectionId) {
-    try {
-      await api.post(`/features/collections/${collectionId}/documents/${id}`);
-      setCollections((items) => items.map((item) => item._id === collectionId
-        ? { ...item, documents: item.documents?.some((doc) => doc._id === id)
-          ? item.documents.filter((doc) => doc._id !== id)
-          : [...(item.documents || []), document] }
-        : item));
-    } catch (err) { setNotice(getErrorMessage(err)); }
+    } catch (err) { setReportNotice(getErrorMessage(err)); }
   }
   async function downloadDocument() {
     setDownloading(true);
@@ -136,18 +125,21 @@ export default function DocumentDetail() {
           ? <button type="button" onClick={downloadDocument} disabled={downloading} className="button-primary mt-5 w-full">{downloading ? 'Đang tải xuống…' : '↓ Tải xuống'}</button>
           : <Link to="/login" className="button-primary mt-5 w-full">Đăng nhập để tải xuống</Link>}
         {downloadError && <p className="mt-2 text-sm text-rose-600" role="alert">{downloadError}</p>}
-        {user && <div className="mt-5 border-t border-slate-100 pt-4">
-          <h3 className="mb-2 text-sm font-bold">Thêm vào bộ sưu tập</h3>
-          {collections.length ? <div className="space-y-2">{collections.map((collection) => <button key={collection._id} onClick={() => toggleInCollection(collection._id)} className="flex w-full items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm">
-            <span>{collection.name}</span><span className="font-bold text-brand-600">{collection.documents?.some((item) => item._id === document._id) ? '✓' : '+'}</span>
-          </button>)}</div> : <Link to="/collections" className="text-sm font-bold text-brand-600">Tạo bộ sưu tập</Link>}
-        </div>}
-        {user && <form onSubmit={report} className="mt-5 border-t border-slate-100 pt-4">
-          <h3 className="mb-2 text-sm font-bold">Báo cáo tài liệu</h3>
-          <select className="field" name="reason" required><option value="">Chọn lý do</option><option value="copyright">Vi phạm bản quyền</option><option value="spam">Spam</option><option value="wrong_subject">Sai môn học</option><option value="inappropriate">Nội dung không phù hợp</option><option value="other">Khác</option></select>
-          <textarea className="field mt-2 min-h-16" name="details" maxLength="1000" placeholder="Thông tin bổ sung" />
-          <button className="mt-2 w-full rounded-lg border border-rose-200 px-3 py-2 text-sm font-bold text-rose-600">Gửi báo cáo</button>
-        </form>}
+        <div className="mt-5 border-t border-slate-100 pt-4">
+          <CollectionPicker documentId={String(document._id)} />
+        </div>
+        {user && <details className="mt-5 border-t border-slate-100 pt-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-ink">
+            <span>⚑ Báo cáo tài liệu</span>
+            <span className="text-muted">⌄</span>
+          </summary>
+          <form onSubmit={report} className="mt-3">
+            {reportNotice && <p className="mb-2 text-sm text-brand-700" role="status">{reportNotice}</p>}
+            <select className="field" name="reason" required><option value="">Chọn lý do</option><option value="copyright">Vi phạm bản quyền</option><option value="spam">Spam</option><option value="wrong_subject">Sai môn học</option><option value="inappropriate">Nội dung không phù hợp</option><option value="other">Khác</option></select>
+            <textarea className="field mt-2 min-h-16" name="details" maxLength="1000" placeholder="Thông tin bổ sung" />
+            <button type="submit" className="mt-2 w-full rounded-lg border border-rose-200 px-3 py-2 text-sm font-bold text-rose-600">Gửi báo cáo</button>
+          </form>
+        </details>}
         <div className="mt-5 border-t border-slate-100 pt-4 text-xs leading-5 text-muted">Tài liệu được cộng đồng chia sẻ. Vui lòng tôn trọng bản quyền và quy định học thuật.</div>
       </aside>
     </div>
