@@ -1,8 +1,13 @@
 import dns from 'node:dns';
 import mongoose from 'mongoose';
 
-export async function connectDatabase() {
+let connectionPromise;
+
+export function connectDatabase() {
   if (!process.env.MONGODB_URI) throw new Error('MONGODB_URI is required');
+
+  if (mongoose.connection.readyState === 1) return Promise.resolve(mongoose.connection);
+  if (connectionPromise) return connectionPromise;
 
   const dnsServersSetting = process.env.MONGODB_DNS_SERVERS?.trim();
   if (dnsServersSetting) {
@@ -13,6 +18,15 @@ export async function connectDatabase() {
     dns.setServers(dnsServers);
   }
 
-  await mongoose.connect(process.env.MONGODB_URI);
-  console.log('Connected to MongoDB');
+  connectionPromise = mongoose.connect(process.env.MONGODB_URI)
+    .then(() => {
+      console.log('Connected to MongoDB');
+      return mongoose.connection;
+    })
+    .catch((error) => {
+      connectionPromise = undefined;
+      throw error;
+    });
+
+  return connectionPromise;
 }

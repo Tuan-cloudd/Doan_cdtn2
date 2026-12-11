@@ -21,7 +21,13 @@ export default function Home() {
   const [featuredError, setFeaturedError] = useState('');
   useEffect(() => {
     api.get('/documents', { params: { limit: 6 } })
-      .then(({ data }) => setDocuments(data.documents))
+      .then(({ data }) => {
+        if (!Array.isArray(data.documents)) {
+          setError('Máy chủ trả về danh sách tài liệu không hợp lệ.');
+          return;
+        }
+        setDocuments(data.documents);
+      })
       .catch((err) => setError(getErrorMessage(err)))
       .finally(() => setLoading(false));
   }, []);
