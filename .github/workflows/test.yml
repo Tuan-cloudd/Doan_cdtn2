@@ -1,0 +1,48 @@
+name: Test StudyShare
+
+on:
+  push:
+    branches:
+      - main
+      - fix/mongoose9-security
+  pull_request:
+    branches:
+      - main
+      - fix/mongoose9-security
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm ci --prefix backend
+
+      - name: Install frontend dependencies
+        run: npm ci --prefix frontend
+
+      - name: Run backend unit and MongoDB integration tests
+        run: npm run test:all --prefix backend
+
+      - name: Run frontend tests
+        run: npm test --prefix frontend
+
+      - name: Build frontend
+        run: npm run build --prefix frontend
+
+      - name: Generate unit and frontend coverage
+        run: node --test --experimental-test-coverage

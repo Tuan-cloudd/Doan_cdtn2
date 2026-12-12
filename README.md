@@ -64,7 +64,7 @@ Nội dung tệp nằm trong GridFS bucket `documentFiles` (`documentFiles.files
 
 ## Cài đặt và chạy trong Visual Studio Code
 
-Yêu cầu: Node.js 20+, npm và MongoDB đang chạy (local hoặc MongoDB Atlas).
+Yêu cầu: Node.js 20.19+, npm và MongoDB đang chạy (local hoặc MongoDB Atlas). Test tích hợp tự tạo MongoDB tạm và không dùng database ứng dụng.
 
 1. Mở thư mục gốc trong VS Code.
 2. Tạo file môi trường:
@@ -94,15 +94,19 @@ Yêu cầu: Node.js 20+, npm và MongoDB đang chạy (local hoặc MongoDB Atla
 
 ## Kiểm thử tự động
 
-Chạy backend và frontend độc lập:
+Chạy backend đầy đủ (unit + model + integration) và frontend:
 
 ```powershell
 cd backend
-npm test
+npm run test:all
 
 cd ..\frontend
 npm test
 ```
+
+Chỉ chạy test backend nhanh bằng `npm test`, hoặc chỉ chạy tích hợp MongoDB bằng `npm run test:integration`.
+
+Backend dùng `mongodb-memory-server` để khởi động MongoDB tạm cho integration test. Lần đầu chạy có thể tải MongoDB binary; không cần trỏ test tới MongoDB production.
 
 Chạy toàn bộ test kèm báo cáo coverage từ thư mục gốc:
 
@@ -110,7 +114,9 @@ Chạy toàn bộ test kèm báo cáo coverage từ thư mục gốc:
 node --test --experimental-test-coverage
 ```
 
-Các test controller dùng mock cho truy vấn MongoDB; test HTTP chạy API trong tiến trình và không cần database. Bài đo 100 yêu cầu trong backend chỉ đo endpoint liveness `/health`, không đo tìm kiếm, truy vấn MongoDB hay hiệu năng production. Muốn đánh giá các luồng dữ liệu thật, cần cấu hình một MongoDB test riêng và dữ liệu mẫu; không chạy test ghi dữ liệu trên database production.
+`npm run test:integration` khởi chạy MongoDB tạm bằng MongoDB Memory Server, tạo dữ liệu mẫu rồi gọi API thật qua HTTP; database tạm sẽ bị hủy khi kết thúc. Bộ này kiểm tra luồng đăng nhập, tìm kiếm/lọc/phân trang, đánh giá, bình luận, yêu thích, bộ sưu tập và báo cáo; đồng thời đo 100 yêu cầu tìm kiếm trên dữ liệu tổng hợp.
+
+Các test controller trong `npm test` vẫn dùng mock để kiểm tra nhanh từng nhánh nghiệp vụ. Lệnh coverage ở thư mục gốc chạy các test mặc định; chạy `npm run test:integration` riêng để lấy kết quả kiểm thử database thật. Các benchmark cục bộ không đại diện cho hiệu năng production hoặc dữ liệu thực tế.
 
 Để chuyển các tệp cũ từ máy đang lưu chúng lên GridFS, chạy một lần trên máy đó:
 
