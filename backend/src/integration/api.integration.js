@@ -27,9 +27,11 @@ let baseUrl;
 let owner;
 let contributor;
 let blockedUser;
+let administrator;
 let ownerToken;
 let contributorToken;
 let blockedToken;
+let adminToken;
 let searchableDocuments;
 let pendingDocument;
 
@@ -96,9 +98,16 @@ before(async () => {
     passwordHash: 'seed-hash',
     isActive: false
   });
+  administrator = await User.create({
+    name: 'Quản trị viên',
+    email: 'admin.integration@example.test',
+    passwordHash: 'seed-hash',
+    role: 'admin'
+  });
   ownerToken = createToken(owner._id.toString());
   contributorToken = createToken(contributor._id.toString());
   blockedToken = createToken(blockedUser._id.toString());
+  adminToken = createToken(administrator._id.toString());
 
   const first = await Document.create(documentFields({
     title: 'Cơ sở dữ liệu căn bản',
@@ -195,6 +204,34 @@ test('MongoDB-backed filters, popularity sorting, and pagination return the expe
   assert.equal(result.body.documents.length, 1);
   assert.equal(result.body.documents[0]._id, searchableDocuments[0]._id.toString());
   assert.equal(result.body.documents[0].downloads, 100);
+});
+
+test('admin dashboard returns real MongoDB counts and Vietnamese-localized monthly chart series', async () => {
+  const result = await request('/admin/dashboard?months=6', { token: adminToken });
+
+  assert.equal(result.status, 200);
+  assert.equal(result.body.periodMonths, 6);
+  assert.deepEqual(result.body.stats, {
+    users: 4,
+    documents: 502,
+    pending: 1,
+    downloads: 0,
+    averageRating: 0,
+    ratingCount: 0
+  });
+  assert.equal(result.body.charts.monthlyActivity.length, 6);
+  assert.equal(result.body.charts.monthlyActivity[5].users, 4);
+  assert.equal(result.body.charts.monthlyActivity[5].documents, 503);
+  assert.deepEqual(result.body.charts.documentStatuses, [
+    { status: 'approved', count: 502 },
+    { status: 'pending', count: 1 },
+    { status: 'rejected', count: 0 },
+    { status: 'archived', count: 0 }
+  ]);
+  assert.deepEqual(result.body.charts.topSubjects[0], {
+    subject: 'Lập trình',
+    count: 500
+  });
 });
 
 test('public document details are available while pending documents remain hidden', async () => {

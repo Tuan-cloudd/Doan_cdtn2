@@ -20,7 +20,7 @@ Chi tiết thiết kế, luồng nghiệp vụ, collection mới và API mới �
 - Tìm kiếm toàn văn, lọc khoa/ngành/môn/loại, sắp xếp mới nhất/phổ biến/đánh giá cao và phân trang.
 - Tải PDF/DOCX/PPTX (mặc định tối đa 20 MB), thông tin/từ khóa, hàng chờ duyệt; xem trước PDF/DOCX/PPTX và tải xuống tài liệu.
 - Đánh giá 1–5 sao, bình luận và lưu/bỏ lưu yêu thích.
-- Admin: số liệu, duyệt/từ chối/xóa tài liệu, quản lý trạng thái người dùng, danh mục và bình luận.
+- Admin: dashboard thống kê người dùng, tài liệu, lượt tải và điểm đánh giá; biểu đồ hoạt động theo tháng, trạng thái duyệt, cơ cấu tài khoản và nhóm môn học; duyệt/từ chối/xóa tài liệu, quản lý người dùng, danh mục, bình luận và báo cáo.
 - Rate limit API, Helmet, CORS, kiểm tra đầu vào cơ bản, xử lý lỗi tập trung và cấu hình qua biến môi trường.
 
 ## Cấu trúc thư mục
@@ -164,7 +164,7 @@ Tất cả endpoint có tiền tố `/api`. Endpoint bảo vệ yêu cầu `Auth
 | PUT | `/users/password` | User | Đổi mật khẩu |
 | GET | `/users/documents` | User | Tài liệu do user đăng tải |
 | GET | `/users/favorites` | User | Danh sách yêu thích |
-| GET | `/admin/dashboard` | Admin | Thống kê, tài liệu phổ biến/mới |
+| GET | `/admin/dashboard?months=6` | Admin | Thống kê, chuỗi dữ liệu biểu đồ 6/12/24 tháng, tài liệu phổ biến/mới |
 | GET | `/admin/users` | Admin | Danh sách người dùng |
 | PATCH | `/admin/users/:id/status` | Admin | Khóa/mở khóa user |
 | GET | `/admin/documents/pending` | Admin | Hàng chờ kiểm duyệt |
