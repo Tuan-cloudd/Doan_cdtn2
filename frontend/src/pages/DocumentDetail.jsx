@@ -108,8 +108,8 @@ export default function DocumentDetail() {
               <button onClick={favorite} disabled={!user} title={!user ? 'Đăng nhập để lưu yêu thích' : ''} className="button-secondary !px-3 !py-2 text-lg">{data.isFavorite ? '♥' : '♡'}</button>
             </div>
           </div>
-          <div className="mt-6 grid grid-cols-2 gap-3 rounded-2xl bg-slate-50 p-4 text-sm sm:grid-cols-4">
-            <Meta label="Môn học" value={document.subject || '—'} /><Meta label="Ngành" value={document.major || '—'} /><Meta label="Lượt tải" value={document.downloads} /><Meta label="Đánh giá" value={`${Number(document.averageRating || 0).toFixed(1)} / 5`} />
+          <div className="mt-6 grid grid-cols-2 gap-3 rounded-2xl bg-slate-50 p-4 text-sm sm:grid-cols-3">
+            <Meta label="Môn học" value={document.subject || '—'} /><Meta label="Lượt tải" value={document.downloads} /><Meta label="Đánh giá" value={`${Number(document.averageRating || 0).toFixed(1)} / 5`} />
           </div>
           <h2 className="mt-7 font-bold text-ink">Mô tả tài liệu</h2>
           <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-muted">{document.description || 'Chưa có mô tả.'}</p>
