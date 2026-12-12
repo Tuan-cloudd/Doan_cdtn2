@@ -15,6 +15,8 @@
 
 **Tổng số test đã chạy qua các suite độc lập: 104, tất cả đều đạt.** `npm run test:all` chạy 87 test backend; 17 test frontend chạy bằng `npm test` trong thư mục `frontend`.
 
+Workflow GitHub Actions đã chạy thành công trên Ubuntu/Node.js 24 cho commit `a39d892`: [xem kết quả CI](https://github.com/Tuan-cloudd/Doan_cdtn2/actions/runs/48922609075). CI cài dependency sạch, chạy backend unit + MongoDB integration, frontend tests, build frontend và coverage.
+
 Kết quả coverage của 92 test unit + frontend:
 
 | Chỉ số | Kết quả |
