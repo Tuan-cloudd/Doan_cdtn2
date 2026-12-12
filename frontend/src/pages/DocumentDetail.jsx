@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api, fileUrl, getErrorMessage } from '../services/api.js';
 import OfficeDocumentPreview from '../components/OfficeDocumentPreview.jsx';
@@ -8,6 +8,7 @@ import { formatDate } from '../utils/date.js';
 
 export default function DocumentDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -46,6 +47,15 @@ export default function DocumentDetail() {
       setReportNotice('Báo cáo đã được gửi cho quản trị viên.');
       form.reset();
     } catch (err) { setReportNotice(getErrorMessage(err)); }
+  }
+  async function deleteDocument() {
+    if (!window.confirm('Xóa tài liệu này và toàn bộ dữ liệu liên quan?')) return;
+    try {
+      await api.delete(`/admin/documents/${id}`);
+      navigate('/admin');
+    } catch (err) {
+      setError(getErrorMessage(err));
+    }
   }
   async function downloadDocument() {
     setDownloading(true);
@@ -94,6 +104,7 @@ export default function DocumentDetail() {
             </div>
             <div className="flex items-center gap-2">
               {user && String(user.id) === String(document.owner?._id) && <Link to={`/documents/${document._id}/edit`} className="button-secondary !px-3 !py-2">Chỉnh sửa thông tin</Link>}
+              {user?.role === 'admin' && <button onClick={deleteDocument} className="rounded-lg border border-rose-200 px-3 py-2 text-sm font-bold text-rose-600 hover:bg-rose-50">Xóa tài liệu</button>}
               <button onClick={favorite} disabled={!user} title={!user ? 'Đăng nhập để lưu yêu thích' : ''} className="button-secondary !px-3 !py-2 text-lg">{data.isFavorite ? '♥' : '♡'}</button>
             </div>
           </div>

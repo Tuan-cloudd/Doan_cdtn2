@@ -39,6 +39,14 @@ export async function listPendingDocuments(_req, res) {
   res.json({ documents });
 }
 
+export async function listDocuments(_req, res) {
+  const documents = await Document.find({ status: { $ne: 'archived' } })
+    .populate('owner', 'name email')
+    .sort({ createdAt: -1 })
+    .limit(300);
+  res.json({ documents });
+}
+
 export async function moderateDocument(req, res) {
   const status = req.body.status;
   if (!['approved', 'rejected'].includes(status)) return res.status(400).json({ message: 'Trạng thái duyệt không hợp lệ' });
