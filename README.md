@@ -92,6 +92,26 @@ Yêu cầu: Node.js 20+, npm và MongoDB đang chạy (local hoặc MongoDB Atla
    Mở URL Vite hiển thị (mặc định `http://localhost:5173`). Đăng nhập bằng email/mật khẩu admin đã cấu hình để quản trị; tạo tài khoản thường ngay tại giao diện.
 5. Giai đoạn kiểm thử đề xuất: (1) `/api/health` và kết nối MongoDB; (2) đăng ký/đăng nhập; (3) upload tài liệu, duyệt bằng Admin; (4) tìm kiếm, xem trước/tải file, đánh giá/bình luận/yêu thích; (5) quản lý danh mục và người dùng.
 
+## Kiểm thử tự động
+
+Chạy backend và frontend độc lập:
+
+```powershell
+cd backend
+npm test
+
+cd ..\frontend
+npm test
+```
+
+Chạy toàn bộ test kèm báo cáo coverage từ thư mục gốc:
+
+```powershell
+node --test --experimental-test-coverage
+```
+
+Các test controller dùng mock cho truy vấn MongoDB; test HTTP chạy API trong tiến trình và không cần database. Bài đo 100 yêu cầu trong backend chỉ đo endpoint liveness `/health`, không đo tìm kiếm, truy vấn MongoDB hay hiệu năng production. Muốn đánh giá các luồng dữ liệu thật, cần cấu hình một MongoDB test riêng và dữ liệu mẫu; không chạy test ghi dữ liệu trên database production.
+
 Để chuyển các tệp cũ từ máy đang lưu chúng lên GridFS, chạy một lần trên máy đó:
 
 ```powershell

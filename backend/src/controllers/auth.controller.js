@@ -65,7 +65,7 @@ export async function forgotPassword(req, res) {
 
 export async function resetPassword(req, res) {
   const { token, password } = req.body;
-  if (typeof token !== 'string' || typeof password !== 'string' || password.length < 8) {
+  if (typeof token !== 'string' || !token.trim() || typeof password !== 'string' || password.length < 8) {
     return res.status(400).json({ message: 'Mã đặt lại không hợp lệ hoặc mật khẩu cần ít nhất 8 ký tự' });
   }
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
