@@ -105,7 +105,7 @@ export default function DocumentDetail() {
           {document.keywords?.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{document.keywords.map((keyword) => <span className="rounded-md bg-blue-50 px-2.5 py-1 text-xs text-brand-700" key={keyword}>#{keyword}</span>)}</div>}
         </div>
         {pdf
-          ? <div className="card mt-6 overflow-hidden"><div className="flex items-center justify-between border-b border-slate-100 px-5 py-3"><h2 className="font-bold">Xem trước PDF</h2><a href={`${fileUrl(document._id)}#toolbar=1`} target="_blank" rel="noreferrer" className="text-sm font-bold text-brand-600">Mở toàn màn hình ↗</a></div><iframe title={`Xem trước ${document.title}`} src={`${fileUrl(document._id)}#toolbar=0`} className="h-[620px] w-full bg-slate-100" /></div>
+          ? <div className="card mt-6 overflow-hidden"><div className="flex justify-end border-b border-slate-100 px-5 py-3"><a href={`${fileUrl(document._id)}#toolbar=1`} target="_blank" rel="noreferrer" className="text-sm font-bold text-brand-600">Mở toàn màn hình ↗</a></div><iframe title={`Tài liệu ${document.title}`} src={`${fileUrl(document._id)}#toolbar=0`} className="h-[620px] w-full bg-slate-100" /></div>
           : officeFormat
             ? <OfficeDocumentPreview documentId={document._id} format={officeFormat} />
             : <div className="card mt-6 flex items-center gap-4 p-5"><span className="grid h-12 w-12 place-items-center rounded-xl bg-amber-50 text-2xl">▱</span><div><h2 className="font-bold text-ink">Tệp {document.originalName}</h2><p className="mt-1 text-xs text-muted">Xem trước trực tuyến chưa hỗ trợ định dạng này.</p></div></div>}
@@ -125,9 +125,9 @@ export default function DocumentDetail() {
           ? <button type="button" onClick={downloadDocument} disabled={downloading} className="button-primary mt-5 w-full">{downloading ? 'Đang tải xuống…' : '↓ Tải xuống'}</button>
           : <Link to="/login" className="button-primary mt-5 w-full">Đăng nhập để tải xuống</Link>}
         {downloadError && <p className="mt-2 text-sm text-rose-600" role="alert">{downloadError}</p>}
-        <div className="mt-5 border-t border-slate-100 pt-4">
+        {user && <div className="mt-5 border-t border-slate-100 pt-4">
           <CollectionPicker documentId={String(document._id)} />
-        </div>
+        </div>}
         {user && <details className="mt-5 border-t border-slate-100 pt-4">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-ink">
             <span>⚑ Báo cáo tài liệu</span>

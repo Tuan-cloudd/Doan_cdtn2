@@ -46,7 +46,7 @@ export function Layout() {
   }
   const navClass = ({ isActive }) => `nav-link ${isActive ? 'nav-link-active' : ''}`;
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 border-b border-blue-100/70 bg-white/90 backdrop-blur-xl">
         <div className="page-wrap flex h-[72px] items-center justify-between gap-3 sm:gap-5">
           <Link to="/" className="flex shrink-0 items-center gap-3">
@@ -122,7 +122,7 @@ export function Layout() {
           </nav>
         )}
       </header>
-      <main><Outlet /></main>
+      <main className="flex-1"><Outlet /></main>
       <footer className="mt-24 border-t border-blue-100 bg-white">
         <div className="page-wrap flex flex-col justify-between gap-3 py-8 text-sm text-muted sm:flex-row">
           <span>© {new Date().getFullYear()} StudyShare · Cùng học tốt hơn.</span>

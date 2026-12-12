@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { formatDate } from '../utils/date.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import CollectionPicker from './CollectionPicker.jsx';
 
 const formatStyles = {
@@ -28,7 +29,9 @@ function getFileFormat(document) {
 const typeIcon = (type = '') => type.toLowerCase().includes('đề') ? '▤' : type.toLowerCase().includes('bài') ? '▧' : '▱';
 
 export default function DocumentCard({ document, showCollectionAction = false, onRemoveDocument, showFileName = false }) {
+  const { user } = useAuth();
   const fileFormat = getFileFormat(document);
+  const canShowCollectionAction = showCollectionAction && Boolean(user);
   return (
     <article className="card group flex h-full flex-col p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-card">
       <div className="flex min-w-0 items-start justify-between gap-3">
@@ -47,9 +50,9 @@ export default function DocumentCard({ document, showCollectionAction = false, o
         <span className="min-w-0 flex-1 truncate" title={`${document.owner?.name || 'Thành viên'} · ${formatDate(document.createdAt)}`}>{document.owner?.name || 'Thành viên'} · {formatDate(document.createdAt)}</span>
         <span className="shrink-0 font-semibold text-amber-600">★ {Number(document.averageRating || 0).toFixed(1)} <span className="font-normal text-muted">({document.ratingCount || 0})</span></span>
       </div>
-      {(showCollectionAction || onRemoveDocument) && (
+      {(canShowCollectionAction || onRemoveDocument) && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          {showCollectionAction && <CollectionPicker documentId={String(document._id)} />}
+          {canShowCollectionAction && <CollectionPicker documentId={String(document._id)} />}
           {onRemoveDocument && (
             <button type="button" className="text-sm font-bold text-rose-600 hover:underline" onClick={() => onRemoveDocument(document._id)}>
               Bỏ khỏi bộ sưu tập

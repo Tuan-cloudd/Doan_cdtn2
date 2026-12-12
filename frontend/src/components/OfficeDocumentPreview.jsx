@@ -48,7 +48,7 @@ export default function OfficeDocumentPreview({ documentId, format }) {
           }));
         } else if (format === 'docx') {
           const { renderAsync } = await import('docx-preview');
-          await renderAsync(data, container, container, { renderAltChunks: false });
+          await renderAsync(data, container, container, { renderAltChunks: false, ignoreWidth: true });
           restrictDocumentLinks(container);
         } else {
           const { PptxViewer, RECOMMENDED_ZIP_LIMITS } = await import('@aiden0z/pptx-renderer');
@@ -86,12 +86,9 @@ export default function OfficeDocumentPreview({ documentId, format }) {
   }, [documentId, format]);
 
   return <section className="card mt-6 w-full min-w-0 max-w-full overflow-hidden">
-    <div className="border-b border-slate-100 px-5 py-3">
-      <h2 className="font-bold">Xem trước {format.toUpperCase()}</h2>
-    </div>
-    {status === 'loading' && <p className="px-5 py-4 text-sm text-muted" role="status">Đang tạo bản xem trước…</p>}
+    {status === 'loading' && <p className="px-5 py-4 text-sm text-muted" role="status">Đang tải nội dung tài liệu…</p>}
     {status === 'missing' && <p className="px-5 py-4 text-sm text-rose-600" role="alert">Không tìm thấy tệp gốc trên máy chủ. Hãy tải tài liệu lên lại hoặc liên hệ quản trị viên.</p>}
-    {status === 'error' && <p className="px-5 py-4 text-sm text-rose-600" role="alert">Không thể xem trước tệp này. Bạn vẫn có thể tải xuống bằng nút bên cạnh.</p>}
+    {status === 'error' && <p className="px-5 py-4 text-sm text-rose-600" role="alert">Không thể hiển thị tệp này. Bạn vẫn có thể tải xuống bằng nút bên cạnh.</p>}
     {(format === 'xls' || format === 'xlsx') && status === 'ready'
       ? <div className="max-h-[720px] min-h-[320px] w-full max-w-full overflow-auto bg-slate-100 p-3 sm:p-6">
         {sheets.length > 0
@@ -122,7 +119,7 @@ export default function OfficeDocumentPreview({ documentId, format }) {
       </div>
       : <div
         ref={containerRef}
-        className="max-h-[720px] min-h-[320px] overflow-auto bg-slate-100 p-3 sm:p-6"
+        className={`${format === 'docx' ? 'document-preview-scroll overflow-x-hidden' : 'overflow-auto'} max-h-[720px] min-h-[320px] overflow-y-auto bg-slate-100 p-3 sm:p-6`}
         aria-busy={status === 'loading'}
       />}
   </section>;

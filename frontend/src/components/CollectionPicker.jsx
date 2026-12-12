@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api, getErrorMessage } from '../services/api.js';
@@ -88,9 +87,7 @@ export default function CollectionPicker({ documentId }) {
     }
   }
 
-  if (!user) {
-    return <Link to="/login" className="text-sm font-bold text-brand-600 hover:underline">Đăng nhập để lưu vào bộ sưu tập</Link>;
-  }
+  if (!user) return null;
 
   return (
     <>
