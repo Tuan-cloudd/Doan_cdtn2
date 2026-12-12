@@ -15,6 +15,8 @@
 
 **Tổng số test đã chạy qua các suite độc lập: 108, tất cả đều đạt.** `npm run test:all` chạy 91 test backend; 17 test frontend chạy bằng `npm test` trong thư mục `frontend`.
 
+GitHub Actions đã chạy thành công cho commit `b8ccf79` trên Ubuntu/Node.js 24: [xem kết quả CI](https://github.com/Tuan-cloudd/Doan_cdtn2/actions/runs/48925791001).
+
 Kết quả coverage của 95 test unit + frontend:
 
 | Chỉ số | Kết quả |
