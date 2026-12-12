@@ -158,7 +158,7 @@ function CategoryManager({ categories, reload, setError, setMessage }) {
   return <div className="grid items-start gap-6 lg:grid-cols-[340px_1fr]">
     <form className="card space-y-4 p-5" onSubmit={submit}><h2 className="font-extrabold">Thêm danh mục</h2>{formError && <p className="notice-error">{formError}</p>}
       <label className="block"><span className="label">Tên</span><input className="field" name="name" required /></label>
-      <label className="block"><span className="label">Nhóm danh mục</span><select className="field" name="type"><option value="faculty">Khoa</option><option value="major">Ngành học</option><option value="subject">Môn học</option><option value="documentType">Loại tài liệu</option></select></label>
+      <label className="block"><span className="label">Nhóm danh mục</span><select className="field" name="type"><option value="subject">Môn học</option><option value="documentType">Loại tài liệu</option></select></label>
       <label className="block"><span className="label">Mô tả</span><input className="field" name="description" /></label><button className="button-primary">Thêm danh mục</button>
     </form>
     <div className="card divide-y divide-slate-100 p-5">{categories.map((category) => <div key={category._id} className="flex items-center justify-between gap-3 py-3 first:pt-0"><div><strong className="text-sm">{category.name}</strong><p className="mt-1 text-xs text-muted">{category.type}</p></div><button onClick={() => remove(category._id)} className="text-sm font-bold text-rose-600">Xóa</button></div>)}{!categories.length && <Empty text="Chưa có danh mục." />}</div>
